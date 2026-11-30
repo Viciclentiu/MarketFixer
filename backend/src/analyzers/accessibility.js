@@ -1,11 +1,10 @@
-// Analiză de accesibilitate: axe-core rulat pe JSDOM (fără color-contrast)
-// + reguli statice pe cheerio ca bază deterministă / fallback.
+// Accessibility analysis: axe-core on JSDOM (without color-contrast) + static cheerio rules.
 import { finding, htmlPages, load, normalizeSpace, snippetOf, truncate } from './utils.js';
 
 const C = 'accessibility';
 
 export const ACCESSIBILITY_LIMITATIONS = [
-  'Contrastul culorilor (color-contrast) este dezactivat deoarece JSDOM nu calculează stilurile CSS și layout-ul vizual real.',
+  'Color contrast (color-contrast) is disabled on static pages because JSDOM does not compute real CSS styles or visual layout.',
 ];
 
 const IMPACT_TO_SEVERITY = {
@@ -17,74 +16,74 @@ const IMPACT_TO_SEVERITY = {
 
 const AXE_TRANSLATIONS = {
   'image-alt': {
-    title: 'Imagini fără text alternativ pentru cititoarele de ecran',
-    whyItMatters: 'Utilizatorii de cititoare de ecran nu pot înțelege conținutul imaginilor dacă lipsește atributul alt.',
-    recommendation: 'Adaugă un atribut alt descriptiv pe imaginile informative sau alt="" pe cele pur decorative.',
+    title: 'Images missing alternative text for screen readers',
+    whyItMatters: 'Screen reader users cannot understand image content when the alt attribute is missing.',
+    recommendation: 'Add a descriptive alt attribute to informative images, or alt="" to purely decorative ones.',
   },
   label: {
-    title: 'Câmpuri de formular fără etichetă (<label>) asociată',
-    whyItMatters: 'Fără etichetă asociată, utilizatorii care navighează cu tastatura sau cititorul de ecran nu știu ce trebuie să completeze în câmp.',
-    recommendation: 'Asociază fiecărui <input>, <select> și <textarea> un <label for="id"> vizibil sau atributul aria-label.',
+    title: 'Form inputs missing an associated <label>',
+    whyItMatters: 'Without an associated label, keyboard and screen reader users do not know what data to enter.',
+    recommendation: 'Associate every <input>, <select>, and <textarea> with a visible <label for="id"> or aria-label.',
   },
   'select-name': {
-    title: 'Listă déroulantă (<select>) fără nume accesibil',
-    whyItMatters: 'Cititoarele de ecran nu pot anunța scopul listei de selecție fără o etichetă asociată.',
-    recommendation: 'Adaugă un <label for="…"> asociat elementului <select> sau atributul aria-label.',
+    title: 'Dropdown (<select>) missing an accessible name',
+    whyItMatters: 'Screen readers cannot announce the purpose of a select menu without a label.',
+    recommendation: 'Add a <label for="…"> linked to the <select> element or an aria-label attribute.',
   },
   'button-name': {
-    title: 'Buton fără text sau nume accesibil',
-    whyItMatters: 'Un buton care conține doar o pictogramă fără text este anunțat doar ca „buton” de cititoarele de ecran.',
-    recommendation: 'Adaugă text vizibil în <button> sau atributul aria-label care descrie acțiunea (ex: aria-label="Închide meniul").',
+    title: 'Button missing accessible text or name',
+    whyItMatters: 'An icon-only button without text is announced simply as "button" by screen readers.',
+    recommendation: 'Add visible text inside <button> or an aria-label describing the action (e.g., aria-label="Close menu").',
   },
   'link-name': {
-    title: 'Link fără text accesibil',
-    whyItMatters: 'Linkurile goale sau care conțin doar imagini fără alt nu comunică destinația utilizatorilor de tehnologii asistive.',
-    recommendation: 'Adaugă text descriptiv în interiorul elementului <a> sau aria-label / alt pe imaginea din link.',
+    title: 'Link missing accessible text',
+    whyItMatters: 'Empty links or image-only links without alt text do not tell assistive technology users where they lead.',
+    recommendation: 'Add descriptive text inside <a>, an aria-label, or alt text on the image inside the link.',
   },
   'html-has-lang': {
-    title: 'Elementul <html> nu are atributul lang',
-    whyItMatters: 'Cititoarele de ecran au nevoie de atributul lang pentru a folosi sinteza vocală în limba corectă.',
-    recommendation: 'Adaugă lang="ro" (sau codul limbii paginii) pe eticheta <html>.',
+    title: 'The <html> element is missing a lang attribute',
+    whyItMatters: 'Screen readers require the lang attribute to select the correct speech synthesis language.',
+    recommendation: 'Add lang="en" (or the page language code) to the <html> tag.',
   },
   'html-lang-valid': {
-    title: 'Atributul lang de pe <html> nu este un cod de limbă valid',
-    whyItMatters: 'Un cod de limbă invalid împiedică cititoarele de ecran să selecteze pronunția corectă.',
-    recommendation: 'Folosește un cod ISO 639-1 valid, de exemplu lang="ro" sau lang="en".',
+    title: 'The lang attribute on <html> is not a valid language code',
+    whyItMatters: 'An invalid language code prevents screen readers from using proper pronunciation.',
+    recommendation: 'Use a valid ISO 639-1 code such as lang="en" or lang="ro".',
   },
   'landmark-one-main': {
-    title: 'Pagina nu are o regiune principală (<main>)',
-    whyItMatters: 'Elementul <main> permite utilizatorilor de cititoare de ecran să sară direct la conținutul principal al paginii.',
-    recommendation: 'Încadrează conținutul principal al paginii într-un singur element <main>.',
+    title: 'Page is missing a <main> landmark',
+    whyItMatters: 'A <main> landmark lets screen reader users jump directly to the primary content.',
+    recommendation: 'Wrap the main content of the page in a single <main> element.',
   },
-  'region': {
-    title: 'Conținut în afara regiunilor semantice (landmarks)',
-    whyItMatters: 'Regiunile semantice (<header>, <nav>, <main>, <footer>) ajută la navigarea rapidă cu tehnologii asistive.',
-    recommendation: 'Organizează secțiunile paginii în elemente semantice HTML5 (<header>, <nav>, <main>, <footer>).',
+  region: {
+    title: 'Content placed outside semantic landmarks',
+    whyItMatters: 'Semantic landmarks (<header>, <nav>, <main>, <footer>) enable fast navigation with assistive technologies.',
+    recommendation: 'Organize page sections inside semantic HTML5 landmarks (<header>, <nav>, <main>, <footer>).',
   },
   'aria-roles': {
-    title: 'Atribut ARIA role cu valoare invalidă',
-    whyItMatters: 'Rolurile ARIA invalide sunt ignorate sau interpretate greșit de tehnologiile asistive.',
-    recommendation: 'Verifică ortografia atributului role și folosește doar roluri definite în specificația WAI-ARIA.',
+    title: 'ARIA role attribute has an invalid value',
+    whyItMatters: 'Invalid ARIA roles are ignored or misinterpreted by assistive technologies.',
+    recommendation: 'Check spelling and use only valid roles defined in the WAI-ARIA specification.',
   },
   'aria-valid-attr': {
-    title: 'Atribut ARIA necunoscut sau scris greșit',
-    whyItMatters: 'Atributele ARIA invalide nu oferă informațiile așteptate cititoarelor de ecran.',
-    recommendation: 'Corectează numele atributului conform specificației WAI-ARIA (ex: aria-label, aria-expanded).',
+    title: 'Unknown or misspelled ARIA attribute',
+    whyItMatters: 'Invalid ARIA attributes fail to convey expected semantics to screen readers.',
+    recommendation: 'Fix the attribute name according to the WAI-ARIA specification (e.g., aria-label, aria-expanded).',
   },
   'aria-required-attr': {
-    title: 'Element cu rol ARIA căruia îi lipsesc atributele obligatorii',
-    whyItMatters: 'Unele roluri ARIA necesită atribute de stare (ex: aria-checked, aria-expanded) pentru a funcționa cu cititoarele de ecran.',
-    recommendation: 'Adaugă atributele ARIA obligatorii pentru rolul folosit sau înlocuiește-l cu elementul HTML nativ echivalent.',
+    title: 'Element with ARIA role is missing required attributes',
+    whyItMatters: 'Some ARIA roles require state attributes (e.g., aria-checked, aria-expanded) to function properly.',
+    recommendation: 'Add the required ARIA attributes for the role or use the native HTML equivalent.',
   },
   'duplicate-id-aria': {
-    title: 'ID duplicat folosit în referințe ARIA sau etichete',
-    whyItMatters: 'ID-urile duplicate fac ca <label for="…"> sau aria-labelledby să se lege de elementul greșit.',
-    recommendation: 'Asigură-te că fiecare atribut id este unic în cadrul paginii.',
+    title: 'Duplicate ID used in ARIA or label references',
+    whyItMatters: 'Duplicate IDs cause <label for="…"> or aria-labelledby to reference the wrong element.',
+    recommendation: 'Ensure every id attribute is unique within the page.',
   },
   'frame-title': {
-    title: 'Element <iframe> fără atribut title',
-    whyItMatters: 'Fără title pe <iframe>, utilizatorii de cititoare de ecran nu știu ce conține cadrul încorporat (hartă, video, formular).',
-    recommendation: 'Adaugă un atribut title descriptiv pe fiecare <iframe> (ex: title="Hartă sediu").',
+    title: '<iframe> element missing a title attribute',
+    whyItMatters: 'Without a title, screen reader users cannot tell what an embedded frame contains (map, video, form).',
+    recommendation: 'Add a descriptive title attribute to every <iframe> (e.g., title="Location map").',
   },
 };
 
@@ -106,7 +105,7 @@ async function runAxeOnPage(page, tools) {
   let dom;
   try {
     dom = new tools.JSDOM(page.html, {
-      url: page.url || 'https://exemplu.ro/',
+      url: page.url || 'https://example.com/',
       runScripts: 'outside-only',
     });
     dom.window.eval(tools.axe.source);
@@ -150,7 +149,6 @@ function runStaticChecks(page, coveredRules = new Set()) {
   const url = page.url;
   const out = [];
 
-  // 1. Imagini fără alt
   if (!coveredRules.has('image-alt')) {
     const missingAlt = $('img').toArray().filter((el) => {
       const $el = $(el);
@@ -167,10 +165,10 @@ function runStaticChecks(page, coveredRules = new Set()) {
         pageUrl: url,
         title: AXE_TRANSLATIONS['image-alt'].title,
         evidence: {
-          summary: `${missingAlt.length} element(e) <img> nu au atributul alt`,
+          summary: `${missingAlt.length} <img> element(s) are missing an alt attribute`,
           snippet: snippetOf($, missingAlt[0]),
           value: missingAlt.length,
-          expected: 'atribut alt prezent pe toate elementele <img>',
+          expected: 'alt attribute present on all <img> elements',
         },
         whyItMatters: AXE_TRANSLATIONS['image-alt'].whyItMatters,
         recommendation: AXE_TRANSLATIONS['image-alt'].recommendation,
@@ -180,7 +178,6 @@ function runStaticChecks(page, coveredRules = new Set()) {
     }
   }
 
-  // 2. Input / select / textarea fără label
   if (!coveredRules.has('label') && !coveredRules.has('select-name')) {
     const unlabeled = $('input, select, textarea').toArray().filter((el) => {
       const $el = $(el);
@@ -204,10 +201,10 @@ function runStaticChecks(page, coveredRules = new Set()) {
         pageUrl: url,
         title: AXE_TRANSLATIONS.label.title,
         evidence: {
-          summary: `${unlabeled.length} câmp(uri) de formular nu au etichetă <label> sau aria-label`,
+          summary: `${unlabeled.length} form field(s) lack a <label> or aria-label`,
           snippet: snippetOf($, unlabeled[0]),
           value: unlabeled.length,
-          expected: '<label for="id"> sau aria-label pe fiecare câmp',
+          expected: '<label for="id"> or aria-label on every input',
         },
         whyItMatters: AXE_TRANSLATIONS.label.whyItMatters,
         recommendation: AXE_TRANSLATIONS.label.recommendation,
@@ -217,7 +214,6 @@ function runStaticChecks(page, coveredRules = new Set()) {
     }
   }
 
-  // 3. Butoane goale
   if (!coveredRules.has('button-name')) {
     const emptyButtons = $('button, [role="button"], input[type="button"], input[type="submit"]').toArray().filter((el) => {
       const $el = $(el);
@@ -234,10 +230,10 @@ function runStaticChecks(page, coveredRules = new Set()) {
         pageUrl: url,
         title: AXE_TRANSLATIONS['button-name'].title,
         evidence: {
-          summary: `${emptyButtons.length} buton/butoane fără text sau atribut aria-label`,
+          summary: `${emptyButtons.length} button(s) have no text or aria-label`,
           snippet: snippetOf($, emptyButtons[0]),
           value: emptyButtons.length,
-          expected: 'text vizibil sau aria-label descriptiv',
+          expected: 'visible text or descriptive aria-label',
         },
         whyItMatters: AXE_TRANSLATIONS['button-name'].whyItMatters,
         recommendation: AXE_TRANSLATIONS['button-name'].recommendation,
@@ -247,7 +243,6 @@ function runStaticChecks(page, coveredRules = new Set()) {
     }
   }
 
-  // 4. Linkuri goale
   if (!coveredRules.has('link-name')) {
     const emptyLinks = $('a[href]').toArray().filter((el) => {
       const $el = $(el);
@@ -262,10 +257,10 @@ function runStaticChecks(page, coveredRules = new Set()) {
         pageUrl: url,
         title: AXE_TRANSLATIONS['link-name'].title,
         evidence: {
-          summary: `${emptyLinks.length} link(uri) <a> fără text sau nume accesibil`,
+          summary: `${emptyLinks.length} <a> link(s) lack text or an accessible name`,
           snippet: snippetOf($, emptyLinks[0]),
           value: emptyLinks.length,
-          expected: 'text în <a>, aria-label sau alt pe imaginea din link',
+          expected: 'text inside <a>, aria-label, or alt on the nested image',
         },
         whyItMatters: AXE_TRANSLATIONS['link-name'].whyItMatters,
         recommendation: AXE_TRANSLATIONS['link-name'].recommendation,
@@ -275,7 +270,6 @@ function runStaticChecks(page, coveredRules = new Set()) {
     }
   }
 
-  // 5. html[lang] lipsă
   if (!coveredRules.has('html-has-lang')) {
     const lang = normalizeSpace($('html').attr('lang'));
     if (!lang) {
@@ -286,9 +280,9 @@ function runStaticChecks(page, coveredRules = new Set()) {
         pageUrl: url,
         title: AXE_TRANSLATIONS['html-has-lang'].title,
         evidence: {
-          summary: 'Elementul <html> nu are atributul lang definit',
+          summary: 'The <html> element does not define a lang attribute',
           snippet: truncate(page.html.match(/<html[^>]*>/i)?.[0] ?? '<html>', 120),
-          expected: '<html lang="ro">',
+          expected: '<html lang="en">',
         },
         whyItMatters: AXE_TRANSLATIONS['html-has-lang'].whyItMatters,
         recommendation: AXE_TRANSLATIONS['html-has-lang'].recommendation,
@@ -323,22 +317,21 @@ export async function run(crawlResult) {
           category: C,
           severity,
           pageUrl: page.url,
-          title: tr?.title ?? `Problemă de accesibilitate: ${truncate(v.help || v.id, 100)}`,
+          title: tr?.title ?? `Accessibility issue: ${truncate(v.help || v.id, 100)}`,
           evidence: {
-            summary: `${nodes.length || 1} element(e) afectat(e) pe pagină (${v.id})`,
+            summary: `${nodes.length || 1} affected element(s) on the page (${v.id})`,
             snippet: truncate(firstNode?.html || firstNode?.target?.join(', ') || '', 300),
             value: nodes.length || 1,
             expected: tr ? undefined : truncate(v.help, 140),
           },
-          whyItMatters: tr?.whyItMatters ?? `${normalizeSpace(v.description || v.help || 'Elementul nu respectă regulile WCAG de accesibilitate.')}`,
-          recommendation: tr?.recommendation ?? `Corectează elementele semnalate conform regulii WCAG „${v.id}” (${normalizeSpace(v.help || '')}).`,
+          whyItMatters: tr?.whyItMatters ?? `${normalizeSpace(v.description || v.help || 'Element violates WCAG accessibility guidelines.')}`,
+          recommendation: tr?.recommendation ?? `Fix the flagged elements according to WCAG rule "${v.id}" (${normalizeSpace(v.help || '')}).`,
           effort: nodes.length > 10 ? 'medium' : 'low',
           source: 'axe-core',
         }));
       }
     }
 
-    // Completează cu verificările statice pentru regulile neacoperite (sau ca fallback complet)
     findings.push(...runStaticChecks(page, coveredByAxe));
   }
 

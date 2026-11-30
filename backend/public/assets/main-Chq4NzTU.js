@@ -14217,47 +14217,47 @@ async function request(path, options = {}) {
   } catch (error) {
     if (error.name === "AbortError") throw error;
     throw new Error(
-      "Nu putem contacta serverul. Verifică conexiunea și încearcă din nou."
+      "Unable to reach the server. Check your connection and try again."
     );
   }
   const data = await response.json().catch(() => null);
   if (!response.ok)
-    throw new Error(data?.error || `Cererea a eșuat (${response.status}).`);
-  if (data === null) throw new Error("Serverul a trimis un răspuns invalid.");
+    throw new Error(data?.error || `Request failed (${response.status}).`);
+  if (data === null) throw new Error("The server returned an invalid response.");
   return data;
 }
 const scanPath = (id) => `/scans/${encodeURIComponent(id)}`;
 const categories = {
   seo: "SEO",
-  technical: "Tehnic",
-  accessibility: "Accesibilitate",
-  ux: "Experiență",
-  content: "Conținut",
-  ai_search: "Căutare AI"
+  technical: "Technical",
+  accessibility: "Accessibility",
+  ux: "UX",
+  content: "Content",
+  ai_search: "AI Search"
 };
 const severity = {
-  critical: "Critică",
-  high: "Ridicată",
-  medium: "Medie",
-  low: "Scăzută"
+  critical: "Critical",
+  high: "High",
+  medium: "Medium",
+  low: "Low"
 };
 const statusLabels = {
-  queued: "În așteptare",
-  crawling: "Explorăm paginile",
-  analyzing: "Analizăm site-ul",
-  done: "Finalizată",
-  failed: "Eșuată"
+  queued: "Queued",
+  crawling: "Crawling pages",
+  analyzing: "Analyzing site",
+  done: "Completed",
+  failed: "Failed"
 };
 const scoreLabels = {
-  overall: "Scor general",
+  overall: "Overall score",
   seo: "SEO",
-  accessibility: "Accesibilitate",
-  ux: "Experiență",
-  content: "Conținut"
+  accessibility: "Accessibility",
+  ux: "UX",
+  content: "Content"
 };
-const date = (value) => value ? new Date(value).toLocaleString("ro-RO") : "—";
+const date = (value) => value ? new Date(value).toLocaleString("en-US") : "—";
 function Finding({ finding }) {
-  return /* @__PURE__ */ React.createElement("details", { className: "audit-finding" }, /* @__PURE__ */ React.createElement("summary", null, /* @__PURE__ */ React.createElement("span", { className: `audit-badge audit-badge--${finding.severity}` }, severity[finding.severity]), /* @__PURE__ */ React.createElement("strong", null, finding.title), /* @__PURE__ */ React.createElement("span", null, categories[finding.category])), /* @__PURE__ */ React.createElement("div", { className: "audit-finding__body" }, finding.pageUrl && /* @__PURE__ */ React.createElement("a", { href: finding.pageUrl, target: "_blank", rel: "noreferrer" }, finding.pageUrl, " ↗"), /* @__PURE__ */ React.createElement("h4", null, "Dovada"), /* @__PURE__ */ React.createElement("p", null, finding.evidence.summary), finding.evidence.value != null && /* @__PURE__ */ React.createElement("p", null, "Valoare: ", String(finding.evidence.value)), finding.evidence.expected && /* @__PURE__ */ React.createElement("p", null, "Așteptat: ", finding.evidence.expected), finding.evidence.snippet && /* @__PURE__ */ React.createElement("pre", null, finding.evidence.snippet), /* @__PURE__ */ React.createElement("h4", null, "De ce contează"), /* @__PURE__ */ React.createElement("p", null, finding.whyItMatters), /* @__PURE__ */ React.createElement("h4", null, "Ce poți schimba"), /* @__PURE__ */ React.createElement("p", null, finding.recommendation), /* @__PURE__ */ React.createElement("small", null, "Efort: ", severity[finding.effort], " · Sursă: ", finding.source), finding.affectedPages?.length > 0 && /* @__PURE__ */ React.createElement("details", null, /* @__PURE__ */ React.createElement("summary", null, "Pagini afectate (", finding.affectedPages.length, ")"), /* @__PURE__ */ React.createElement("ul", null, finding.affectedPages.map((p) => /* @__PURE__ */ React.createElement("li", { key: p }, p))))));
+  return /* @__PURE__ */ React.createElement("details", { className: "audit-finding" }, /* @__PURE__ */ React.createElement("summary", null, /* @__PURE__ */ React.createElement("span", { className: `audit-badge audit-badge--${finding.severity}` }, severity[finding.severity]), /* @__PURE__ */ React.createElement("strong", null, finding.title), /* @__PURE__ */ React.createElement("span", null, categories[finding.category])), /* @__PURE__ */ React.createElement("div", { className: "audit-finding__body" }, finding.pageUrl && /* @__PURE__ */ React.createElement("a", { href: finding.pageUrl, target: "_blank", rel: "noreferrer" }, finding.pageUrl, " ↗"), /* @__PURE__ */ React.createElement("h4", null, "Evidence"), /* @__PURE__ */ React.createElement("p", null, finding.evidence.summary), finding.evidence.value != null && /* @__PURE__ */ React.createElement("p", null, "Value: ", String(finding.evidence.value)), finding.evidence.expected && /* @__PURE__ */ React.createElement("p", null, "Expected: ", finding.evidence.expected), finding.evidence.snippet && /* @__PURE__ */ React.createElement("pre", null, finding.evidence.snippet), /* @__PURE__ */ React.createElement("h4", null, "Why it matters"), /* @__PURE__ */ React.createElement("p", null, finding.whyItMatters), /* @__PURE__ */ React.createElement("h4", null, "What you can change"), /* @__PURE__ */ React.createElement("p", null, finding.recommendation), /* @__PURE__ */ React.createElement("small", null, "Effort: ", severity[finding.effort], " · Source: ", finding.source), finding.affectedPages?.length > 0 && /* @__PURE__ */ React.createElement("details", null, /* @__PURE__ */ React.createElement("summary", null, "Affected pages (", finding.affectedPages.length, ")"), /* @__PURE__ */ React.createElement("ul", null, finding.affectedPages.map((p) => /* @__PURE__ */ React.createElement("li", { key: p }, p))))));
 }
 function Audit() {
   const params = new URLSearchParams(window.location.search);
@@ -14313,7 +14313,7 @@ function Audit() {
           );
           request(`${scanPath(id)}/fixes`, { signal: controller.signal }).then(setFixes).catch(() => {});
         } else if (state.status === "failed") {
-          setError(state.error || "Analiza nu a putut fi finalizată.");
+          setError(state.error || "The analysis could not be completed.");
         } else timer = setTimeout(poll, 1800);
       } catch (e) {
         if (e.name !== "AbortError") setError(e.message);
@@ -14371,7 +14371,7 @@ function Audit() {
       });
       setFixes(result);
     } catch (e) {
-      setFixError(e.message || "Eroare la generarea fișierelor reparate.");
+      setFixError(e.message || "Error generating the updated site files.");
     } finally {
       setFixing(false);
     }
@@ -14381,7 +14381,7 @@ function Audit() {
     const form = event.currentTarget;
     const file = new FormData(form).get("file");
     if (!file?.size || file.size > 5 * 1024 * 1024) {
-      setUploadError("Alege un fișier CSV nevid, de maximum 5 MB.");
+      setUploadError("Choose a non-empty CSV file, up to 5 MB.");
       return;
     }
     setUploading(true);
@@ -14409,31 +14409,31 @@ function Audit() {
   const comparable = history.filter(
     (s) => s.status === "done" && s.scanId !== id && s.url === report?.url && s.createdAt < scan?.createdAt
   );
-  return /* @__PURE__ */ React.createElement("div", { className: "audit" }, /* @__PURE__ */ React.createElement("header", { className: "header" }, /* @__PURE__ */ React.createElement("div", { className: "container navigation" }, /* @__PURE__ */ React.createElement("a", { className: "logo", href: "/" }, "market ", /* @__PURE__ */ React.createElement("span", null, "fixer"), /* @__PURE__ */ React.createElement("img", { src: wrench, alt: "" })), /* @__PURE__ */ React.createElement("a", { href: "/" }, "← Înapoi la prezentare"))), /* @__PURE__ */ React.createElement("main", { className: "container audit-main" }, /* @__PURE__ */ React.createElement("div", { className: "audit-heading" }, /* @__PURE__ */ React.createElement("span", { className: "audit-eyebrow" }, "DE LA ANALIZĂ LA ACȚIUNE"), /* @__PURE__ */ React.createElement("h1", null, "Un site mai bun.", /* @__PURE__ */ React.createElement("br", null), /* @__PURE__ */ React.createElement("em", null, "Un pas clar înainte.")), /* @__PURE__ */ React.createElement("p", null, "Explorează problemele, verifică dovezile și alege ce merită îmbunătățit.")), /* @__PURE__ */ React.createElement("form", { className: "audit-panel audit-form", onSubmit: start }, /* @__PURE__ */ React.createElement("label", null, "Adresa site-ului", /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement("div", { className: "audit" }, /* @__PURE__ */ React.createElement("header", { className: "header" }, /* @__PURE__ */ React.createElement("div", { className: "container navigation" }, /* @__PURE__ */ React.createElement("a", { className: "logo", href: "/" }, "market ", /* @__PURE__ */ React.createElement("span", null, "fixer"), /* @__PURE__ */ React.createElement("img", { src: wrench, alt: "" })), /* @__PURE__ */ React.createElement("a", { href: "/" }, "← Back to overview"))), /* @__PURE__ */ React.createElement("main", { className: "container audit-main" }, /* @__PURE__ */ React.createElement("div", { className: "audit-heading" }, /* @__PURE__ */ React.createElement("span", { className: "audit-eyebrow" }, "FROM ANALYSIS TO ACTION"), /* @__PURE__ */ React.createElement("h1", null, "A better website.", /* @__PURE__ */ React.createElement("br", null), /* @__PURE__ */ React.createElement("em", null, "A clear step forward.")), /* @__PURE__ */ React.createElement("p", null, "Explore issues, inspect evidence, and choose what is worth improving.")), /* @__PURE__ */ React.createElement("form", { className: "audit-panel audit-form", onSubmit: start }, /* @__PURE__ */ React.createElement("label", null, "Website URL", /* @__PURE__ */ React.createElement(
     "input",
     {
       type: "url",
       required: true,
-      placeholder: "https://exemplu.ro",
+      placeholder: "https://example.com",
       value: url,
       onChange: (e) => setUrl(e.target.value)
     }
-  )), /* @__PURE__ */ React.createElement("label", null, "Limită pagini", /* @__PURE__ */ React.createElement(
+  )), /* @__PURE__ */ React.createElement("label", null, "Page limit", /* @__PURE__ */ React.createElement(
     "select",
     {
-      "aria-label": "Limită pagini",
+      "aria-label": "Page limit",
       value: maxPages,
       onChange: (e) => setMaxPages(e.target.value)
     },
-    [5, 10, 20, 50].map((n) => /* @__PURE__ */ React.createElement("option", { key: n, value: n }, n, " pagini"))
-  )), /* @__PURE__ */ React.createElement("button", { className: "button button--green", disabled: busy || !!active }, busy ? "Pornim analiza…" : "Analizează site-ul →")), error && /* @__PURE__ */ React.createElement("div", { className: "audit-error", role: "alert" }, error, " ", id && /* @__PURE__ */ React.createElement("button", { onClick: () => setRetry((n) => n + 1) }, "Reîncearcă încărcarea")), active && /* @__PURE__ */ React.createElement("section", { className: "audit-panel", role: "status" }, /* @__PURE__ */ React.createElement("span", { className: "audit-eyebrow" }, "ANALIZĂ ÎN DESFĂȘURARE"), /* @__PURE__ */ React.createElement("h2", null, statusLabels[scan?.status] || "Încărcăm scanarea…"), /* @__PURE__ */ React.createElement("p", null, scan?.url), /* @__PURE__ */ React.createElement(
+    [5, 10, 20, 50].map((n) => /* @__PURE__ */ React.createElement("option", { key: n, value: n }, n, " pages"))
+  )), /* @__PURE__ */ React.createElement("button", { className: "button button--green", disabled: busy || !!active }, busy ? "Starting analysis…" : "Analyze website →")), error && /* @__PURE__ */ React.createElement("div", { className: "audit-error", role: "alert" }, error, " ", id && /* @__PURE__ */ React.createElement("button", { onClick: () => setRetry((n) => n + 1) }, "Retry loading")), active && /* @__PURE__ */ React.createElement("section", { className: "audit-panel", role: "status" }, /* @__PURE__ */ React.createElement("span", { className: "audit-eyebrow" }, "ANALYSIS IN PROGRESS"), /* @__PURE__ */ React.createElement("h2", null, statusLabels[scan?.status] || "Loading scan…"), /* @__PURE__ */ React.createElement("p", null, scan?.url), /* @__PURE__ */ React.createElement(
     "progress",
     {
-      "aria-label": "Progresul analizei",
+      "aria-label": "Analysis progress",
       max: scan?.progress?.total || 1,
       value: scan?.progress?.total > 0 ? scan.progress.done : void 0
     }
-  ), /* @__PURE__ */ React.createElement("p", null, scan?.progress?.done || 0, scan?.progress?.total ? ` / ${scan.progress.total}` : "", " pași finalizați. Poți reveni folosind această adresă.")), report && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("section", { className: "audit-report-heading" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { className: "audit-eyebrow" }, "RAPORTUL TĂU"), /* @__PURE__ */ React.createElement("h2", null, report.url), /* @__PURE__ */ React.createElement("p", null, report.pagesAnalyzed, " pagini analizate ·", " ", date(report.generatedAt))), /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement("p", null, scan?.progress?.done || 0, scan?.progress?.total ? ` / ${scan.progress.total}` : "", " steps completed. You can return anytime using this link.")), report && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("section", { className: "audit-report-heading" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { className: "audit-eyebrow" }, "YOUR REPORT"), /* @__PURE__ */ React.createElement("h2", null, report.url), /* @__PURE__ */ React.createElement("p", null, report.pagesAnalyzed, " pages analyzed ·", " ", date(report.generatedAt))), /* @__PURE__ */ React.createElement(
     "a",
     {
       className: "button button--dark",
@@ -14441,8 +14441,8 @@ function Audit() {
       target: "_blank",
       rel: "noreferrer"
     },
-    "Deschide datele raportului ↗"
-  )), /* @__PURE__ */ React.createElement("section", { className: "audit-scores", "aria-label": "Scoruri" }, Object.entries(scoreLabels).map(([key, label]) => /* @__PURE__ */ React.createElement("article", { className: "audit-panel", key }, /* @__PURE__ */ React.createElement("span", null, label), /* @__PURE__ */ React.createElement("strong", null, report.scores[key], /* @__PURE__ */ React.createElement("small", null, "/100")), /* @__PURE__ */ React.createElement(
+    "Open raw report data ↗"
+  )), /* @__PURE__ */ React.createElement("section", { className: "audit-scores", "aria-label": "Scores" }, Object.entries(scoreLabels).map(([key, label]) => /* @__PURE__ */ React.createElement("article", { className: "audit-panel", key }, /* @__PURE__ */ React.createElement("span", null, label), /* @__PURE__ */ React.createElement("strong", null, report.scores[key], /* @__PURE__ */ React.createElement("small", null, "/100")), /* @__PURE__ */ React.createElement(
     "meter",
     {
       min: "0",
@@ -14450,42 +14450,42 @@ function Audit() {
       value: report.scores[key],
       "aria-label": label
     }
-  )))), /* @__PURE__ */ React.createElement("section", { className: "audit-panel audit-fixes-panel" }, /* @__PURE__ */ React.createElement("div", { className: "audit-section-heading" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { className: "audit-eyebrow" }, "MOTORUL DE REDESIGN UI/UX & AUTO-REMEDIERE"), /* @__PURE__ */ React.createElement("h2", null, "Varianta actualizată și restilizată a site-ului"), /* @__PURE__ */ React.createElement("p", null, "MarketFixer trimite conținutul și structura către Google Gemini cu un prompt de UI/UX Styling & Layout, generând un design modern (Hero nou, Bento Grid, paletă de culori, FAQ și Schema.org).")), /* @__PURE__ */ React.createElement("button", { className: "button button--green", onClick: generateFixes, disabled: fixing }, fixing ? "Se reproiectează site-ul…" : fixes ? "Regenerează designul actualizat →" : "Generează varianta actualizată →")), fixError && /* @__PURE__ */ React.createElement("p", { className: "audit-error", role: "alert" }, fixError), fixes && /* @__PURE__ */ React.createElement("div", { className: "audit-fixes-content", style: { marginTop: "1.5rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "1rem", flexWrap: "wrap", marginBottom: "1.5rem" } }, /* @__PURE__ */ React.createElement("a", { className: "button button--green", href: `/api${scanPath(id)}/fixes/preview`, target: "_blank", rel: "noreferrer", style: { textDecoration: "none" } }, "Previzualizează site-ul reproiectat live ↗"), /* @__PURE__ */ React.createElement("a", { className: "button button--dark", href: `/api${scanPath(id)}/fixes/download-all`, download: true, style: { textDecoration: "none" } }, "Descarcă toate fișierele (.zip) ↓")), fixes.scoresBefore && fixes.scoresAfter && /* @__PURE__ */ React.createElement("div", { style: { padding: "1rem 1.25rem", background: "rgba(74, 120, 86, 0.08)", borderRadius: "8px", marginBottom: "1.5rem" } }, /* @__PURE__ */ React.createElement("strong", null, "Impactul reparațiilor asupra scorului: "), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "1.1rem", fontWeight: "bold", color: "#2e7d32" } }, "Scor General: ", fixes.scoresBefore.overall, "/100 → ", fixes.scoresAfter.overall, "/100 (+", fixes.scoresAfter.overall - fixes.scoresBefore.overall, " pct)")), /* @__PURE__ */ React.createElement("h3", { style: { marginBottom: "0.8rem" } }, "Pachetul de fișiere gata de descărcat (", fixes.files?.length || 0, "):"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: "0.75rem" } }, (fixes.files || []).map((file) => /* @__PURE__ */ React.createElement("div", { key: file.path, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.85rem 1.2rem", background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "6px" } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("strong", { style: { fontFamily: "monospace" } }, file.path), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.85rem", color: "#64748b" } }, file.description)), /* @__PURE__ */ React.createElement("a", { className: "button button--dark", style: { fontSize: "0.8rem", padding: "0.4rem 0.8rem", textDecoration: "none" }, href: `/api${scanPath(id)}/fixes/download?path=${encodeURIComponent(file.path)}`, download: true }, "Descarcă ↓")))))), /* @__PURE__ */ React.createElement("section", { className: "audit-panel" }, /* @__PURE__ */ React.createElement("div", { className: "audit-section-heading" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { className: "audit-eyebrow" }, "PLAN DE ÎMBUNĂTĂȚIRE"), /* @__PURE__ */ React.createElement("h2", null, "Începe cu ce contează")), /* @__PURE__ */ React.createElement("span", null, report.summary.totalFindings, " constatări")), /* @__PURE__ */ React.createElement("div", { className: "audit-filters" }, /* @__PURE__ */ React.createElement("label", null, "Categorie", /* @__PURE__ */ React.createElement(
+  )))), /* @__PURE__ */ React.createElement("section", { className: "audit-panel audit-fixes-panel" }, /* @__PURE__ */ React.createElement("div", { className: "audit-section-heading" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { className: "audit-eyebrow" }, "UI/UX REDESIGN & AUTO-REMEDIATION ENGINE"), /* @__PURE__ */ React.createElement("h2", null, "Updated & redesigned version of the website"), /* @__PURE__ */ React.createElement("p", null, "MarketFixer automatically rewrites HTML pages, fixes meta tags, accessibility, missing image alt attributes, and generates a tailored modern design with Schema.org.")), /* @__PURE__ */ React.createElement("button", { className: "button button--green", onClick: generateFixes, disabled: fixing }, fixing ? "Redesigning website…" : fixes ? "Regenerate updated design →" : "Generate updated version →")), fixError && /* @__PURE__ */ React.createElement("p", { className: "audit-error", role: "alert" }, fixError), fixes && /* @__PURE__ */ React.createElement("div", { className: "audit-fixes-content", style: { marginTop: "1.5rem" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: "1rem", flexWrap: "wrap", marginBottom: "1.5rem" } }, /* @__PURE__ */ React.createElement("a", { className: "button button--green", href: `/api${scanPath(id)}/fixes/preview`, target: "_blank", rel: "noreferrer", style: { textDecoration: "none" } }, "Preview redesigned website live ↗"), /* @__PURE__ */ React.createElement("a", { className: "button button--dark", href: `/api${scanPath(id)}/fixes/download-all`, download: true, style: { textDecoration: "none" } }, "Download all files (.zip) ↓")), fixes.scoresBefore && fixes.scoresAfter && /* @__PURE__ */ React.createElement("div", { style: { padding: "1rem 1.25rem", background: "rgba(74, 120, 86, 0.08)", borderRadius: "8px", marginBottom: "1.5rem" } }, /* @__PURE__ */ React.createElement("strong", null, "Score impact after fixes: "), /* @__PURE__ */ React.createElement("span", { style: { fontSize: "1.1rem", fontWeight: "bold", color: "#2e7d32" } }, "Overall Score: ", fixes.scoresBefore.overall, "/100 → ", fixes.scoresAfter.overall, "/100 (+", fixes.scoresAfter.overall - fixes.scoresBefore.overall, " pts)")), /* @__PURE__ */ React.createElement("h3", { style: { marginBottom: "0.8rem" } }, "Ready-to-download file package (", fixes.files?.length || 0, "):"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: "0.75rem" } }, (fixes.files || []).map((file) => /* @__PURE__ */ React.createElement("div", { key: file.path, style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.85rem 1.2rem", background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "6px" } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("strong", { style: { fontFamily: "monospace" } }, file.path), /* @__PURE__ */ React.createElement("div", { style: { fontSize: "0.85rem", color: "#64748b" } }, file.description)), /* @__PURE__ */ React.createElement("a", { className: "button button--dark", style: { fontSize: "0.8rem", padding: "0.4rem 0.8rem", textDecoration: "none" }, href: `/api${scanPath(id)}/fixes/download?path=${encodeURIComponent(file.path)}`, download: true }, "Download ↓")))))), /* @__PURE__ */ React.createElement("section", { className: "audit-panel" }, /* @__PURE__ */ React.createElement("div", { className: "audit-section-heading" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { className: "audit-eyebrow" }, "IMPROVEMENT PLAN"), /* @__PURE__ */ React.createElement("h2", null, "Start with what matters")), /* @__PURE__ */ React.createElement("span", null, report.summary.totalFindings, " findings")), /* @__PURE__ */ React.createElement("div", { className: "audit-filters" }, /* @__PURE__ */ React.createElement("label", null, "Category", /* @__PURE__ */ React.createElement(
     "select",
     {
-      "aria-label": "Categorie",
+      "aria-label": "Category",
       value: category,
       onChange: (e) => setCategory(e.target.value)
     },
-    /* @__PURE__ */ React.createElement("option", { value: "all" }, "Toate categoriile"),
+    /* @__PURE__ */ React.createElement("option", { value: "all" }, "All categories"),
     Object.entries(categories).map(([key, label]) => /* @__PURE__ */ React.createElement("option", { key, value: key }, label))
-  )), /* @__PURE__ */ React.createElement("label", null, "Prioritate", /* @__PURE__ */ React.createElement(
+  )), /* @__PURE__ */ React.createElement("label", null, "Priority", /* @__PURE__ */ React.createElement(
     "select",
     {
-      "aria-label": "Prioritate",
+      "aria-label": "Priority",
       value: level,
       onChange: (e) => setLevel(e.target.value)
     },
-    /* @__PURE__ */ React.createElement("option", { value: "all" }, "Toate prioritățile"),
+    /* @__PURE__ */ React.createElement("option", { value: "all" }, "All priorities"),
     Object.entries(severity).map(([key, label]) => /* @__PURE__ */ React.createElement("option", { key, value: key }, label))
   ))), findings.length ? [...findings].sort(
     (a, b) => Object.keys(severity).indexOf(a.severity) - Object.keys(severity).indexOf(b.severity)
-  ).map((f) => /* @__PURE__ */ React.createElement(Finding, { key: f.fingerprint, finding: f })) : /* @__PURE__ */ React.createElement("p", null, "Nu există constatări pentru selecția curentă.")), report.limitations?.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "audit-panel" }, /* @__PURE__ */ React.createElement("h2", null, "Limitele analizei"), /* @__PURE__ */ React.createElement("ul", null, report.limitations.map((l, i) => /* @__PURE__ */ React.createElement("li", { key: i }, l)))), /* @__PURE__ */ React.createElement("div", { className: "audit-columns" }, /* @__PURE__ */ React.createElement("section", { className: "audit-panel" }, /* @__PURE__ */ React.createElement("span", { className: "audit-eyebrow" }, "EVOLUȚIE"), /* @__PURE__ */ React.createElement("h2", null, "Ce s-a schimbat?"), /* @__PURE__ */ React.createElement("label", null, "Compară cu o analiză anterioară", /* @__PURE__ */ React.createElement(
+  ).map((f) => /* @__PURE__ */ React.createElement(Finding, { key: f.fingerprint, finding: f })) : /* @__PURE__ */ React.createElement("p", null, "No findings match the current selection.")), report.limitations?.length > 0 && /* @__PURE__ */ React.createElement("section", { className: "audit-panel" }, /* @__PURE__ */ React.createElement("h2", null, "Analysis limitations"), /* @__PURE__ */ React.createElement("ul", null, report.limitations.map((l, i) => /* @__PURE__ */ React.createElement("li", { key: i }, l)))), /* @__PURE__ */ React.createElement("div", { className: "audit-columns" }, /* @__PURE__ */ React.createElement("section", { className: "audit-panel" }, /* @__PURE__ */ React.createElement("span", { className: "audit-eyebrow" }, "PROGRESS"), /* @__PURE__ */ React.createElement("h2", null, "What changed?"), /* @__PURE__ */ React.createElement("label", null, "Compare with a previous analysis", /* @__PURE__ */ React.createElement(
     "select",
     {
-      "aria-label": "Compară cu o analiză anterioară",
+      "aria-label": "Compare with a previous analysis",
       value: previous,
       onChange: (e) => setPrevious(e.target.value)
     },
-    /* @__PURE__ */ React.createElement("option", { value: "" }, "Alege o scanare"),
+    /* @__PURE__ */ React.createElement("option", { value: "" }, "Choose a scan"),
     comparable.map((s) => /* @__PURE__ */ React.createElement("option", { key: s.scanId, value: s.scanId }, date(s.createdAt)))
-  )), !comparable.length && /* @__PURE__ */ React.createElement("p", null, "Comparația devine disponibilă după două analize finalizate ale aceleiași adrese."), previous && !comparison && /* @__PURE__ */ React.createElement("p", { role: "status" }, "Încărcăm comparația…"), comparison?.error && /* @__PURE__ */ React.createElement("p", { role: "alert" }, comparison.error), comparison && !comparison.error && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", null, comparison.resolved.length, " rezolvate ·", " ", comparison.new.length, " noi ·", " ", comparison.remaining.length, " persistente"), /* @__PURE__ */ React.createElement("ul", null, Object.entries(comparison.scoreDelta).map(
-    ([key, value]) => /* @__PURE__ */ React.createElement("li", { key }, scoreLabels[key] || key, ": ", value > 0 ? "+" : "", value, " puncte")
+  )), !comparable.length && /* @__PURE__ */ React.createElement("p", null, "Comparison becomes available after two completed analyses of the same URL."), previous && !comparison && /* @__PURE__ */ React.createElement("p", { role: "status" }, "Loading comparison…"), comparison?.error && /* @__PURE__ */ React.createElement("p", { role: "alert" }, comparison.error), comparison && !comparison.error && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", null, comparison.resolved.length, " resolved ·", " ", comparison.new.length, " new ·", " ", comparison.remaining.length, " remaining"), /* @__PURE__ */ React.createElement("ul", null, Object.entries(comparison.scoreDelta).map(
+    ([key, value]) => /* @__PURE__ */ React.createElement("li", { key }, scoreLabels[key] || key, ": ", value > 0 ? "+" : "", value, " points")
   )), [
-    ["resolved", "Rezolvate"],
-    ["new", "Noi"],
-    ["remaining", "Persistente"]
-  ].map(([key, label]) => /* @__PURE__ */ React.createElement("details", { key }, /* @__PURE__ */ React.createElement("summary", null, label, " (", comparison[key].length, ")"), /* @__PURE__ */ React.createElement("ul", null, comparison[key].map((f) => /* @__PURE__ */ React.createElement("li", { key: f.fingerprint }, f.title, " — ", f.evidence.summary))))))), /* @__PURE__ */ React.createElement("section", { className: "audit-panel" }, /* @__PURE__ */ React.createElement("span", { className: "audit-eyebrow" }, "DATELE TALE, ÎN CONTEXT"), /* @__PURE__ */ React.createElement("h2", null, "Performanța campaniilor"), /* @__PURE__ */ React.createElement("p", null, "Încarcă un CSV pentru concluzii susținute de datele tale. Maximum 5 MB."), /* @__PURE__ */ React.createElement("form", { onSubmit: upload }, /* @__PURE__ */ React.createElement("label", null, "Fișier CSV", /* @__PURE__ */ React.createElement(
+    ["resolved", "Resolved"],
+    ["new", "New"],
+    ["remaining", "Remaining"]
+  ].map(([key, label]) => /* @__PURE__ */ React.createElement("details", { key }, /* @__PURE__ */ React.createElement("summary", null, label, " (", comparison[key].length, ")"), /* @__PURE__ */ React.createElement("ul", null, comparison[key].map((f) => /* @__PURE__ */ React.createElement("li", { key: f.fingerprint }, f.title, " — ", f.evidence.summary))))))), /* @__PURE__ */ React.createElement("section", { className: "audit-panel" }, /* @__PURE__ */ React.createElement("span", { className: "audit-eyebrow" }, "YOUR DATA, IN CONTEXT"), /* @__PURE__ */ React.createElement("h2", null, "Campaign performance"), /* @__PURE__ */ React.createElement("p", null, "Upload a CSV for insights backed by your own data. Maximum 5 MB."), /* @__PURE__ */ React.createElement("form", { onSubmit: upload }, /* @__PURE__ */ React.createElement("label", null, "CSV file", /* @__PURE__ */ React.createElement(
     "input",
     {
       name: "file",
@@ -14494,7 +14494,7 @@ function Audit() {
       required: true,
       disabled: uploading
     }
-  )), /* @__PURE__ */ React.createElement("button", { className: "button button--green", disabled: uploading }, uploading ? "Analizăm datele…" : "Analizează CSV →")), uploadError && /* @__PURE__ */ React.createElement("p", { role: "alert" }, uploadError), report.performance && /* @__PURE__ */ React.createElement("div", { "aria-live": "polite" }, /* @__PURE__ */ React.createElement("h3", null, report.performance.rowCount, " rânduri analizate"), report.performance.warnings.map((w, i) => /* @__PURE__ */ React.createElement("p", { key: i }, w)), !report.performance.insights.length && /* @__PURE__ */ React.createElement("p", null, "Date insuficiente pentru concluzii comparative."), report.performance.insights.map((insight, i) => /* @__PURE__ */ React.createElement("article", { className: "audit-insight", key: i }, /* @__PURE__ */ React.createElement("h4", null, insight.statement), /* @__PURE__ */ React.createElement("p", null, "Încredere: ", severity[insight.confidence]), /* @__PURE__ */ React.createElement("p", null, "Indicator: ", insight.evidence.metric), /* @__PURE__ */ React.createElement("ul", null, insight.evidence.groups.map((g, j) => /* @__PURE__ */ React.createElement("li", { key: j }, g.name, ": n=", g.n, ", medie ", g.mean, ", total ", g.total))), insight.caveat && /* @__PURE__ */ React.createElement("p", null, insight.caveat))))))), /* @__PURE__ */ React.createElement("section", { className: "audit-panel" }, /* @__PURE__ */ React.createElement("div", { className: "audit-section-heading" }, /* @__PURE__ */ React.createElement("h2", null, "Istoricul analizelor"), /* @__PURE__ */ React.createElement(
+  )), /* @__PURE__ */ React.createElement("button", { className: "button button--green", disabled: uploading }, uploading ? "Analyzing data…" : "Analyze CSV →")), uploadError && /* @__PURE__ */ React.createElement("p", { role: "alert" }, uploadError), report.performance && /* @__PURE__ */ React.createElement("div", { "aria-live": "polite" }, /* @__PURE__ */ React.createElement("h3", null, report.performance.rowCount, " rows analyzed"), report.performance.warnings.map((w, i) => /* @__PURE__ */ React.createElement("p", { key: i }, w)), !report.performance.insights.length && /* @__PURE__ */ React.createElement("p", null, "Not enough data for comparative insights."), report.performance.insights.map((insight, i) => /* @__PURE__ */ React.createElement("article", { className: "audit-insight", key: i }, /* @__PURE__ */ React.createElement("h4", null, insight.statement), /* @__PURE__ */ React.createElement("p", null, "Confidence: ", severity[insight.confidence]), /* @__PURE__ */ React.createElement("p", null, "Metric: ", insight.evidence.metric), /* @__PURE__ */ React.createElement("ul", null, insight.evidence.groups.map((g, j) => /* @__PURE__ */ React.createElement("li", { key: j }, g.name, ": n=", g.n, ", mean ", g.mean, ", total ", g.total))), insight.caveat && /* @__PURE__ */ React.createElement("p", null, insight.caveat))))))), /* @__PURE__ */ React.createElement("section", { className: "audit-panel" }, /* @__PURE__ */ React.createElement("div", { className: "audit-section-heading" }, /* @__PURE__ */ React.createElement("h2", null, "Analysis history"), /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => {
@@ -14502,8 +14502,8 @@ function Audit() {
         setRetry((n) => n + 1);
       }
     },
-    "Actualizează"
-  )), historyError && /* @__PURE__ */ React.createElement("p", { role: "alert" }, historyError), !history.length && /* @__PURE__ */ React.createElement("p", null, "Scanările tale vor apărea aici."), /* @__PURE__ */ React.createElement("ul", { className: "audit-history" }, history.map((s) => /* @__PURE__ */ React.createElement("li", { key: s.scanId }, /* @__PURE__ */ React.createElement(
+    "Refresh"
+  )), historyError && /* @__PURE__ */ React.createElement("p", { role: "alert" }, historyError), !history.length && /* @__PURE__ */ React.createElement("p", null, "Your scans will appear here."), /* @__PURE__ */ React.createElement("ul", { className: "audit-history" }, history.map((s) => /* @__PURE__ */ React.createElement("li", { key: s.scanId }, /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => selectScan(s.scanId),
@@ -14513,7 +14513,7 @@ function Audit() {
     /* @__PURE__ */ React.createElement("span", null, date(s.createdAt)),
     /* @__PURE__ */ React.createElement("span", null, statusLabels[s.status]),
     /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true" }, "→")
-  )))))), /* @__PURE__ */ React.createElement("footer", { className: "audit-footer" }, "Market Fixer · Recomandări susținute de dovezi"));
+  )))))), /* @__PURE__ */ React.createElement("footer", { className: "audit-footer" }, "Market Fixer · Evidence-backed recommendations"));
 }
 const info = "data:image/svg+xml,%3csvg%20preserveAspectRatio='none'%20overflow='visible'%20style='display:%20block;'%20width='12'%20height='12'%20viewBox='0%200%2012%2012'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cg%20id='info'%20clip-path='url(%23clip0_0_4)'%3e%3cpath%20id='Vector'%20d='M6%208.00016V6M6%203.99984H6.005M11.0004%206C11.0004%208.76164%208.76164%2011.0004%206%2011.0004C3.23836%2011.0004%200.9996%208.76164%200.9996%206C0.9996%203.23836%203.23836%200.9996%206%200.9996C8.76164%200.9996%2011.0004%203.23836%2011.0004%206Z'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke='%23CDFFCD'/%3e%3c/g%3e%3cdefs%3e%3cclipPath%20id='clip0_0_4'%3e%3crect%20width='12'%20height='12'%20fill='white'/%3e%3c/clipPath%3e%3c/defs%3e%3c/svg%3e";
 const Arrow = () => /* @__PURE__ */ React.createElement("span", { "aria-hidden": "true" }, "→");

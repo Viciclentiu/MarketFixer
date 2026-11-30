@@ -1,6 +1,5 @@
-// Reguli de analiză a conținutului: lizibilitate (lungimea frazelor),
-// paragrafe foarte lungi, conținut subțire, blocuri de text repetate între pagini
-// și clișee / expresii generice de marketing.
+// Content analysis rules: readability (sentence length), long paragraphs,
+// thin content, duplicate text blocks across pages, and generic marketing clichés.
 import { extractText, finding, fold, htmlPages, load, normalizeSpace, truncate, words } from './utils.js';
 
 export const MIN_WORD_COUNT = 250;
@@ -33,6 +32,10 @@ const GENERIC_PHRASES = [
   'experienta vasta in domeniu',
   'pasiune pentru excelenta',
   'standarde inalte de calitate',
+  'innovative solutions',
+  'market leader',
+  'highest quality',
+  'customer satisfaction',
 ];
 
 function splitSentences(text) {
@@ -45,7 +48,7 @@ function splitSentences(text) {
 export function run(crawlResult) {
   const pages = htmlPages(crawlResult);
   const findings = [];
-  const blockMap = new Map(); // foldedBlock -> { raw, pages: Set<string> }
+  const blockMap = new Map();
 
   for (const page of pages) {
     const $ = load(page);
@@ -56,27 +59,27 @@ export function run(crawlResult) {
     const pageWords = words(fullText);
     const wordCount = pageWords.length;
 
-    // ---- 1. Conținut subțire (< 250 cuvinte)
+    // ---- 1. Thin content (< 250 words)
     if (wordCount < MIN_WORD_COUNT) {
       findings.push(finding({
         ruleId: 'content.thin_content',
         category: C,
         severity: wordCount < 100 ? 'high' : 'medium',
         pageUrl: url,
-        title: 'Conținut insuficient pe pagină (thin content)',
+        title: 'Insufficient content on page (thin content)',
         evidence: {
-          summary: `Pagina conține doar ${wordCount} cuvinte în zona principală`,
+          summary: `Page contains only ${wordCount} words in the main content area`,
           snippet: truncate(fullText, 240),
           value: wordCount,
-          expected: `cel puțin ${MIN_WORD_COUNT} cuvinte`,
+          expected: `at least ${MIN_WORD_COUNT} words`,
         },
-        whyItMatters: 'Paginile cu foarte puțin text oferă puține detalii utile vizitatorilor și se clasează greu în motoarele de căutare.',
-        recommendation: 'Dezvoltă pagina cu detalii concrete: ce problemă rezolvi, cum funcționează serviciul/produsul, răspunsuri la întrebări frecvente și exemple reale.',
+        whyItMatters: 'Pages with very little text provide limited value to visitors and struggle to rank in search engines.',
+        recommendation: 'Expand the page with concrete details: what problem you solve, how the service/product works, FAQs, and real examples.',
         effort: 'medium',
       }));
     }
 
-    // ---- 2. Lizibilitate: fraze prea lungi (> 25 cuvinte în medie)
+    // ---- 2. Readability: long sentences (> 25 words on average)
     const sentences = splitSentences(fullText);
     if (sentences.length >= 2) {
       const sentenceWordCounts = sentences.map((s) => words(s).length);
@@ -93,21 +96,21 @@ export function run(crawlResult) {
           category: C,
           severity: avgWords > 35 ? 'medium' : 'low',
           pageUrl: url,
-          title: 'Fraze foarte lungi, greu de urmărit',
+          title: 'Very long sentences that are hard to follow',
           evidence: {
-            summary: `Lungimea medie a frazelor este de ${avgWords} cuvinte (cea mai lungă frază are ${sentenceWordCounts[longestIdx]} cuvinte)`,
+            summary: `Average sentence length is ${avgWords} words (longest sentence has ${sentenceWordCounts[longestIdx]} words)`,
             snippet: truncate(sentences[longestIdx], 280),
             value: avgWords,
-            expected: `medie sub ${MAX_AVG_SENTENCE_WORDS} cuvinte pe frază`,
+            expected: `average under ${MAX_AVG_SENTENCE_WORDS} words per sentence`,
           },
-          whyItMatters: 'Frazele lungi, cu multe subordonate, obosesc cititorul (mai ales pe ecranul telefonului) și reduc șansa ca mesajul să fie reținut.',
-          recommendation: 'Împarte frazele lungi în 2–3 propoziții scurte (15–20 de cuvinte) și exprimă o singură idee pe propoziție.',
+          whyItMatters: 'Long, nested sentences tire readers—especially on mobile screens—and reduce message retention.',
+          recommendation: 'Split long sentences into 2–3 shorter sentences (15–20 words) expressing one clear idea each.',
           effort: 'low',
         }));
       }
     }
 
-    // ---- 3. Paragrafe foarte lungi (> 120 cuvinte)
+    // ---- 3. Long paragraphs (> 120 words)
     const longParagraphs = [];
     $('p').each((_, el) => {
       const text = normalizeSpace($(el).text());
@@ -124,20 +127,20 @@ export function run(crawlResult) {
         category: C,
         severity: 'low',
         pageUrl: url,
-        title: 'Paragrafe prea lungi („ziduri de text”)',
+        title: 'Overly long paragraphs ("walls of text")',
         evidence: {
-          summary: `${longParagraphs.length} paragraf(e) depășesc ${MAX_PARAGRAPH_WORDS} de cuvinte (cel mai lung are ${worst.wc} cuvinte)`,
+          summary: `${longParagraphs.length} paragraph(s) exceed ${MAX_PARAGRAPH_WORDS} words (longest has ${worst.wc} words)`,
           snippet: truncate(worst.text, 280),
           value: worst.wc,
-          expected: `maximum ${MAX_PARAGRAPH_WORDS} cuvinte per paragraf`,
+          expected: `maximum ${MAX_PARAGRAPH_WORDS} words per paragraph`,
         },
-        whyItMatters: 'Blocurile compacte de text descurajează lectura pe web, unde utilizatorii scanează vizual pagina.',
-        recommendation: 'Sparge paragrafele lungi în paragrafe de 3–5 rânduri, adaugă subtitluri (<h2>/<h3>) și liste cu puncte (<ul>).',
+        whyItMatters: 'Dense blocks of text discourage reading on the web, where visitors scan rather than read word-for-word.',
+        recommendation: 'Break long paragraphs into 3–5 line blocks and add subheadings (<h2>/<h3>) and bulleted lists (<ul>).',
         effort: 'low',
       }));
     }
 
-    // ---- 4. Colectare blocuri de text pentru detecția repetițiilor între pagini
+    // ---- 4. Collect blocks for cross-page duplicate detection
     $('main p, article p, section p, body p').each((_, el) => {
       if ($(el).closest('nav, header, footer, [role="navigation"], [role="contentinfo"]').length) return;
       const raw = normalizeSpace($(el).text());
@@ -150,31 +153,31 @@ export function run(crawlResult) {
       blockMap.get(key).pages.add(url);
     });
 
-    // ---- 5. Expresii generice / clișee
+    // ---- 5. Generic phrases / clichés
     const foldedPage = fold(fullText);
     const matchedPhrases = GENERIC_PHRASES.filter((phrase) => foldedPage.includes(phrase));
     if (matchedPhrases.length > 0) {
-      const list = matchedPhrases.slice(0, 5).map((p) => `„${p}”`).join(', ');
+      const list = matchedPhrases.slice(0, 5).map((p) => `"${p}"`).join(', ');
       findings.push(finding({
         ruleId: 'content.generic_phrases',
         category: C,
         severity: matchedPhrases.length >= 3 ? 'medium' : 'low',
         pageUrl: url,
-        title: 'Expresii generice și clișee fără dovezi concrete',
+        title: 'Generic marketing phrases and clichés without proof',
         evidence: {
-          summary: `Am găsit ${matchedPhrases.length} formulări generice pe pagină: ${list}`,
+          summary: `Found ${matchedPhrases.length} generic phrase(s) on the page: ${list}`,
           snippet: list,
           value: matchedPhrases.length,
-          expected: 'afirmații concrete susținute de cifre, exemple sau certificări',
+          expected: 'concrete claims backed by numbers, examples, or certifications',
         },
-        whyItMatters: 'Expresiile precum „calitate superioară” sau „echipă tânără și dinamică” apar pe mii de site-uri și nu diferențiază oferta ta în ochii clientului.',
-        recommendation: 'Înlocuiește clișeele cu fapte verificabile: număr de proiecte livrate, timp de răspuns garantat, ani de experiență, garanție oferită sau studii de caz.',
+        whyItMatters: 'Phrases like "highest quality" or "innovative solutions" appear on thousands of sites and fail to differentiate your offer.',
+        recommendation: 'Replace clichés with verifiable facts: projects delivered, guaranteed response time, years in business, warranty, or case studies.',
         effort: 'low',
       }));
     }
   }
 
-  // ---- Raportare blocuri de text repetate între pagini
+  // ---- Duplicate text blocks across pages
   for (const [key, { raw, pages: pageSet }] of blockMap.entries()) {
     const affected = [...pageSet];
     if (affected.length < 2) continue;
@@ -185,15 +188,15 @@ export function run(crawlResult) {
       pageUrl: null,
       detail: key.slice(0, 80),
       affectedPages: affected,
-      title: 'Bloc de text repetat identic pe mai multe pagini',
+      title: 'Identical text block repeated across multiple pages',
       evidence: {
-        summary: `Același paragraf apare identic pe ${affected.length} pagini`,
+        summary: `The exact same paragraph appears on ${affected.length} pages`,
         snippet: truncate(raw, 280),
         value: affected.length,
-        expected: 'conținut original adaptat fiecărei pagini',
+        expected: 'original content tailored to each page',
       },
-      whyItMatters: 'Repetarea acelorași paragrafe pe mai multe pagini reduce valoarea percepută a conținutului și diluează relevanța SEO a fiecărei pagini.',
-      recommendation: 'Păstrează paragraful doar pe pagina unde este cel mai relevant și rescrie sau elimină copia de pe celelalte pagini.',
+      whyItMatters: 'Repeating the same paragraphs across multiple pages lowers perceived content quality and dilutes page-level SEO relevance.',
+      recommendation: 'Keep the paragraph on the most relevant page and rewrite or remove the duplicate copy on other pages.',
       effort: 'low',
     }));
   }

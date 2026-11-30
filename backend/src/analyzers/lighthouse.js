@@ -1,6 +1,5 @@
-// Transformă rezultatul Lighthouse în Finding-uri conforme cu shared/CONTRACTS.md
-// și decide ce reguli statice devin redundante (Lighthouse are prioritate pe pagina auditată,
-// pentru că rulează într-un browser real).
+// Converts Lighthouse results into Findings conforming to shared/CONTRACTS.md
+// and determines which static rules become redundant on the audited page.
 import { finding, normalizeUrl, truncate } from './utils.js';
 
 const CATEGORY_MAP = {
@@ -12,15 +11,14 @@ const CATEGORY_MAP = {
 
 const WHY = {
   performance:
-    'Paginile lente pierd vizitatori înainte să vadă oferta, mai ales pe mobil, iar Google folosește Core Web Vitals în clasare.',
+    'Slow pages lose visitors before they see your offer—especially on mobile—and Google uses Core Web Vitals as ranking signals.',
   'best-practices':
-    'Problemele tehnice (erori în consolă, resurse nesigure, API-uri depreciate) scad încrederea browserului și a motoarelor de căutare în site.',
+    'Technical issues (console errors, insecure assets, deprecated APIs) reduce browser and search engine trust in your site.',
   accessibility:
-    'O parte din vizitatori folosesc cititoare de ecran sau navighează de la tastatură. Dacă pagina nu e accesibilă, îi pierzi și riști neconformitate legală.',
-  seo: 'Motoarele de căutare (inclusiv cele bazate pe AI) au nevoie de aceste semnale ca să înțeleagă și să indexeze corect pagina.',
+    'Many visitors rely on screen readers or keyboard navigation. Inaccessible pages exclude potential customers and create compliance risks.',
+  seo: 'Search engines (including AI-powered ones) depend on these signals to understand and properly index your page.',
 };
 
-// Audit Lighthouse -> reguli statice echivalente (aceeași problemă, aceeași pagină).
 const EQUIVALENT_RULES = {
   viewport: ['technical.viewport.missing'],
   'html-has-lang': ['technical.lang.missing', 'accessibility.html-has-lang'],
@@ -52,18 +50,11 @@ function severityFor(audit) {
   return 'low';
 }
 
-/**
- * @param {object|null} lh rezultatul runLighthouse()
- * @param {object} crawlResult
- * @returns {{ findings: object[], redundantKeys: Set<string> }}
- *   redundantKeys conține `${ruleId}|${pageUrlNormalizat}` pentru regulile statice acoperite de Lighthouse.
- */
 export function lighthouseFindings(lh, crawlResult) {
   const findings = [];
   const redundantKeys = new Set();
   if (!lh?.available) return { findings, redundantKeys };
 
-  // Atribuim constatările paginii din crawl care corespunde URL-ului auditat (de regulă homepage-ul).
   const lhUrl = normalizeUrl(lh.url);
   const pages = crawlResult?.pages ?? [];
   const page =
@@ -76,7 +67,6 @@ export function lighthouseFindings(lh, crawlResult) {
     if (!category) continue;
 
     for (const ruleId of EQUIVALENT_RULES[audit.id] ?? []) redundantKeys.add(`${ruleId}|${pageKey}`);
-    // Auditurile de accesibilitate Lighthouse folosesc aceleași ID-uri ca axe-core.
     if (audit.category === 'accessibility') redundantKeys.add(`accessibility.${audit.id}|${pageKey}`);
 
     const scorePct = Math.round(audit.score * 100);
@@ -89,15 +79,15 @@ export function lighthouseFindings(lh, crawlResult) {
         title: audit.title,
         pageUrl,
         evidence: {
-          summary: `Lighthouse (${lh.formFactor}): audit „${audit.id}” cu scorul ${scorePct}/100${
+          summary: `Lighthouse (${lh.formFactor}): audit "${audit.id}" scored ${scorePct}/100${
             audit.displayValue ? ` – ${audit.displayValue}` : ''
           }`,
           snippet: audit.snippet ? truncate(audit.snippet, 300) : undefined,
           value: audit.numericValue != null ? Math.round(audit.numericValue * 100) / 100 : scorePct,
-          expected: 'scor ≥ 90/100',
+          expected: 'score ≥ 90/100',
         },
         whyItMatters: WHY[audit.category],
-        recommendation: `${stripMarkdown(audit.description)}${docs ? ` Detalii: ${docs}` : ''}`,
+        recommendation: `${stripMarkdown(audit.description)}${docs ? ` Details: ${docs}` : ''}`,
         effort: audit.category === 'performance' ? 'medium' : 'low',
         source: 'lighthouse',
       }),

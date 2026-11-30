@@ -1,6 +1,4 @@
-// Integrare SerpApi (Google Search + People Also Ask + AI Overview) pentru analiza
-// de vizibilitate și conținut: verifică cum apare afacerea în Google și ce întrebări
-// reale caută publicul ("People Also Ask") pe tema paginii.
+// SerpApi integration (Google Search + People Also Ask) for search visibility and content gaps.
 import { finding, findHomePage, load, normalizeSpace, truncate } from './utils.js';
 
 export async function runSerpAnalysis(crawlResult, { serpApiKey } = {}) {
@@ -29,7 +27,7 @@ export async function runSerpAnalysis(crawlResult, { serpApiKey } = {}) {
       return {
         findings: [],
         serpData: null,
-        limitation: `SerpApi a răspuns cu status ${res.status}.`,
+        limitation: `SerpApi responded with HTTP status ${res.status}.`,
       };
     }
 
@@ -60,17 +58,17 @@ export async function runSerpAnalysis(crawlResult, { serpApiKey } = {}) {
           category: 'seo',
           severity: 'high',
           pageUrl: url,
-          title: 'Site-ul nu apare în primele rezultate Google pe subiectul principal al paginii',
+          title: 'Website does not appear in top Google results for its main topic',
           evidence: {
-            summary: `La căutarea Google după „${truncate(query, 80)}” (via SerpApi), domeniul ${hostname} nu apare în primele ${organic.length || 10} rezultate organice.`,
-            snippet: topCompetitors ? `Primele rezultate actuale: ${truncate(topCompetitors, 260)}` : undefined,
+            summary: `In Google Search for "${truncate(query, 80)}" (via SerpApi), domain ${hostname} does not appear in the top ${organic.length || 10} organic results.`,
+            snippet: topCompetitors ? `Current top results: ${truncate(topCompetitors, 260)}` : undefined,
             value: 0,
-            expected: 'prezență în Top 10 rezultate Google pe subiectul principal',
+            expected: 'presence in Top 10 Google results for the main topic',
           },
           whyItMatters:
-            'Dacă potențialii clienți caută tema principală din H1/Title pe Google și ajung doar la competitori, pierzi traficul cu intenție directă de cumpărare.',
+            'When prospective customers search Google for your core offering and only reach competitors, you lose high-intent organic traffic.',
           recommendation:
-            'Aliniază <title> și <h1> cu expresiile exacte căutate de clienți și răspunde în pagină la întrebările din secțiunea „People Also Ask” de pe Google.',
+            'Align <title> and <h1> with the exact phrases customers search for and answer Google "People Also Ask" questions on the page.',
           effort: 'medium',
           source: 'rule',
         }),
@@ -89,18 +87,18 @@ export async function runSerpAnalysis(crawlResult, { serpApiKey } = {}) {
             category: 'content',
             severity: 'medium',
             pageUrl: url,
-            title: 'Conținutul nu răspunde la întrebările reale căutate pe Google (People Also Ask)',
+            title: 'Content does not answer real Google "People Also Ask" questions',
             evidence: {
-              summary: `SerpApi a identificat ${unanswered.length} întrebări frecvente căutate pe Google pentru „${truncate(query, 60)}” care nu au răspuns pe pagină`,
+              summary: `SerpApi identified ${unanswered.length} frequent Google question(s) for "${truncate(query, 60)}" not answered on the page`,
               snippet: truncate(unanswered.slice(0, 4).join(' | '), 280),
               value: unanswered.length,
-              expected: 'secțiune FAQ care răspunde direct la întrebările din Google',
+              expected: 'an FAQ section directly answering Google questions',
             },
             whyItMatters:
-              'Răspunsurile directe la întrebările din „People Also Ask” cresc șansele de apariție în Google AI Overviews și în răspunsurile ChatGPT/Perplexity.',
-            recommendation: `Adaugă pe pagină o secțiune FAQ cu răspunsuri scurte (40–60 cuvinte) la aceste întrebări: ${unanswered
+              'Direct answers to "People Also Ask" questions boost eligibility for Google AI Overviews and ChatGPT/Perplexity citations.',
+            recommendation: `Add an FAQ section with concise (40–60 word) answers to these questions: ${unanswered
               .slice(0, 3)
-              .map((q) => `„${q}”`)
+              .map((q) => `"${q}"`)
               .join(', ')}.`,
             effort: 'low',
             source: 'rule',
@@ -117,13 +115,13 @@ export async function runSerpAnalysis(crawlResult, { serpApiKey } = {}) {
         position: ownResult?.position ?? null,
         relatedQuestions: relatedQuestions.slice(0, 5),
       },
-      limitation: `SerpApi a verificat prezența în Google Search pentru interogarea „${truncate(query, 60)}”.`,
+      limitation: `SerpApi checked Google Search presence for query "${truncate(query, 60)}".`,
     };
   } catch (err) {
     return {
       findings: [],
       serpData: null,
-      limitation: `Verificarea SerpApi nu a putut fi finalizată: ${err?.message || err}`,
+      limitation: `SerpApi check could not be completed: ${err?.message || err}`,
     };
   }
 }
