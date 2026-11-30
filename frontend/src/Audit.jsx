@@ -4,33 +4,33 @@ import wrench from "./assets/wrench.svg";
 
 const categories = {
   seo: "SEO",
-  technical: "Tehnic",
-  accessibility: "Accesibilitate",
-  ux: "Experiență",
-  content: "Conținut",
-  ai_search: "Căutare AI",
+  technical: "Technical",
+  accessibility: "Accessibility",
+  ux: "UX",
+  content: "Content",
+  ai_search: "AI Search",
 };
 const severity = {
-  critical: "Critică",
-  high: "Ridicată",
-  medium: "Medie",
-  low: "Scăzută",
+  critical: "Critical",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
 };
 const statusLabels = {
-  queued: "În așteptare",
-  crawling: "Explorăm paginile",
-  analyzing: "Analizăm site-ul",
-  done: "Finalizată",
-  failed: "Eșuată",
+  queued: "Queued",
+  crawling: "Crawling pages",
+  analyzing: "Analyzing site",
+  done: "Completed",
+  failed: "Failed",
 };
 const scoreLabels = {
-  overall: "Scor general",
+  overall: "Overall score",
   seo: "SEO",
-  accessibility: "Accesibilitate",
-  ux: "Experiență",
-  content: "Conținut",
+  accessibility: "Accessibility",
+  ux: "UX",
+  content: "Content",
 };
-const date = (value) => (value ? new Date(value).toLocaleString("ro-RO") : "—");
+const date = (value) => (value ? new Date(value).toLocaleString("en-US") : "—");
 
 function Finding({ finding }) {
   return (
@@ -48,25 +48,25 @@ function Finding({ finding }) {
             {finding.pageUrl} ↗
           </a>
         )}
-        <h4>Dovada</h4>
+        <h4>Evidence</h4>
         <p>{finding.evidence.summary}</p>
         {finding.evidence.value != null && (
-          <p>Valoare: {String(finding.evidence.value)}</p>
+          <p>Value: {String(finding.evidence.value)}</p>
         )}
         {finding.evidence.expected && (
-          <p>Așteptat: {finding.evidence.expected}</p>
+          <p>Expected: {finding.evidence.expected}</p>
         )}
         {finding.evidence.snippet && <pre>{finding.evidence.snippet}</pre>}
-        <h4>De ce contează</h4>
+        <h4>Why it matters</h4>
         <p>{finding.whyItMatters}</p>
-        <h4>Ce poți schimba</h4>
+        <h4>What you can change</h4>
         <p>{finding.recommendation}</p>
         <small>
-          Efort: {severity[finding.effort]} · Sursă: {finding.source}
+          Effort: {severity[finding.effort]} · Source: {finding.source}
         </small>
         {finding.affectedPages?.length > 0 && (
           <details>
-            <summary>Pagini afectate ({finding.affectedPages.length})</summary>
+            <summary>Affected pages ({finding.affectedPages.length})</summary>
             <ul>
               {finding.affectedPages.map((p) => (
                 <li key={p}>{p}</li>
@@ -139,7 +139,7 @@ export default function Audit() {
             .then(setFixes)
             .catch(() => {});
         } else if (state.status === "failed") {
-          setError(state.error || "Analiza nu a putut fi finalizată.");
+          setError(state.error || "The analysis could not be completed.");
         } else timer = setTimeout(poll, 1800);
       } catch (e) {
         if (e.name !== "AbortError") setError(e.message);
@@ -201,7 +201,7 @@ export default function Audit() {
       });
       setFixes(result);
     } catch (e) {
-      setFixError(e.message || "Eroare la generarea fișierelor reparate.");
+      setFixError(e.message || "Error generating the updated site files.");
     } finally {
       setFixing(false);
     }
@@ -212,7 +212,7 @@ export default function Audit() {
     const form = event.currentTarget;
     const file = new FormData(form).get("file");
     if (!file?.size || file.size > 5 * 1024 * 1024) {
-      setUploadError("Alege un fișier CSV nevid, de maximum 5 MB.");
+      setUploadError("Choose a non-empty CSV file, up to 5 MB.");
       return;
     }
     setUploading(true);
@@ -255,49 +255,49 @@ export default function Audit() {
             market <span>fixer</span>
             <img src={wrench} alt="" />
           </a>
-          <a href="/">← Înapoi la prezentare</a>
+          <a href="/">← Back to overview</a>
         </div>
       </header>
       <main className="container audit-main">
         <div className="audit-heading">
-          <span className="audit-eyebrow">DE LA ANALIZĂ LA ACȚIUNE</span>
+          <span className="audit-eyebrow">FROM ANALYSIS TO ACTION</span>
           <h1>
-            Un site mai bun.
+            A better website.
             <br />
-            <em>Un pas clar înainte.</em>
+            <em>A clear step forward.</em>
           </h1>
           <p>
-            Explorează problemele, verifică dovezile și alege ce merită
-            îmbunătățit.
+            Explore issues, inspect evidence, and choose what is worth
+            improving.
           </p>
         </div>
         <form className="audit-panel audit-form" onSubmit={start}>
           <label>
-            Adresa site-ului
+            Website URL
             <input
               type="url"
               required
-              placeholder="https://exemplu.ro"
+              placeholder="https://example.com"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
             />
           </label>
           <label>
-            Limită pagini
+            Page limit
             <select
-              aria-label="Limită pagini"
+              aria-label="Page limit"
               value={maxPages}
               onChange={(e) => setMaxPages(e.target.value)}
             >
               {[5, 10, 20, 50].map((n) => (
                 <option key={n} value={n}>
-                  {n} pagini
+                  {n} pages
                 </option>
               ))}
             </select>
           </label>
           <button className="button button--green" disabled={busy || !!active}>
-            {busy ? "Pornim analiza…" : "Analizează site-ul →"}
+            {busy ? "Starting analysis…" : "Analyze website →"}
           </button>
         </form>
         {error && (
@@ -305,25 +305,25 @@ export default function Audit() {
             {error}{" "}
             {id && (
               <button onClick={() => setRetry((n) => n + 1)}>
-                Reîncearcă încărcarea
+                Retry loading
               </button>
             )}
           </div>
         )}
         {active && (
           <section className="audit-panel" role="status">
-            <span className="audit-eyebrow">ANALIZĂ ÎN DESFĂȘURARE</span>
-            <h2>{statusLabels[scan?.status] || "Încărcăm scanarea…"}</h2>
+            <span className="audit-eyebrow">ANALYSIS IN PROGRESS</span>
+            <h2>{statusLabels[scan?.status] || "Loading scan…"}</h2>
             <p>{scan?.url}</p>
             <progress
-              aria-label="Progresul analizei"
+              aria-label="Analysis progress"
               max={scan?.progress?.total || 1}
               value={scan?.progress?.total > 0 ? scan.progress.done : undefined}
             />
             <p>
               {scan?.progress?.done || 0}
-              {scan?.progress?.total ? ` / ${scan.progress.total}` : ""} pași
-              finalizați. Poți reveni folosind această adresă.
+              {scan?.progress?.total ? ` / ${scan.progress.total}` : ""} steps
+              completed. You can return anytime using this link.
             </p>
           </section>
         )}
@@ -331,10 +331,10 @@ export default function Audit() {
           <>
             <section className="audit-report-heading">
               <div>
-                <span className="audit-eyebrow">RAPORTUL TĂU</span>
+                <span className="audit-eyebrow">YOUR REPORT</span>
                 <h2>{report.url}</h2>
                 <p>
-                  {report.pagesAnalyzed} pagini analizate ·{" "}
+                  {report.pagesAnalyzed} pages analyzed ·{" "}
                   {date(report.generatedAt)}
                 </p>
               </div>
@@ -344,10 +344,10 @@ export default function Audit() {
                 target="_blank"
                 rel="noreferrer"
               >
-                Deschide datele raportului ↗
+                Open raw report data ↗
               </a>
             </section>
-            <section className="audit-scores" aria-label="Scoruri">
+            <section className="audit-scores" aria-label="Scores">
               {Object.entries(scoreLabels).map(([key, label]) => (
                 <article className="audit-panel" key={key}>
                   <span>{label}</span>
@@ -367,11 +367,11 @@ export default function Audit() {
             <section className="audit-panel audit-fixes-panel">
               <div className="audit-section-heading">
                 <div>
-                  <span className="audit-eyebrow">MOTORUL DE OVERWRITE & AUTO-REMEDIERE</span>
-                  <h2>Varianta actualizată a site-ului</h2>
+                  <span className="audit-eyebrow">OVERWRITE & AUTO-REMEDIATION ENGINE</span>
+                  <h2>Updated version of the website</h2>
                   <p>
-                    MarketFixer rescrie automat paginile HTML, corectează meta-tagurile, accesibilitatea,
-                    imaginile fără alt și injectează Schema.org pentru motoarele AI.
+                    MarketFixer automatically rewrites HTML pages, fixes meta tags, accessibility,
+                    missing image alt attributes, and injects Schema.org for AI search engines.
                   </p>
                 </div>
                 <button
@@ -379,7 +379,11 @@ export default function Audit() {
                   onClick={generateFixes}
                   disabled={fixing}
                 >
-                  {fixing ? "Generăm varianta reparată…" : fixes ? "Regenerează designul actualizat →" : "Generează varianta actualizată →"}
+                  {fixing
+                    ? "Generating updated site…"
+                    : fixes
+                      ? "Regenerate updated design →"
+                      : "Generate updated version →"}
                 </button>
               </div>
 
@@ -402,7 +406,7 @@ export default function Audit() {
                       rel="noreferrer"
                       style={{ textDecoration: "none" }}
                     >
-                      Previzualizează site-ul actualizat live ↗
+                      Preview updated website live ↗
                     </a>
                     <a
                       className="button button--dark"
@@ -410,7 +414,7 @@ export default function Audit() {
                       download
                       style={{ textDecoration: "none" }}
                     >
-                      Descarcă toate fișierele (.zip) ↓
+                      Download all files (.zip) ↓
                     </a>
                   </div>
 
@@ -423,16 +427,16 @@ export default function Audit() {
                         marginBottom: "1.5rem",
                       }}
                     >
-                      <strong>Impactul reparațiilor asupra scorului: </strong>
+                      <strong>Score impact after fixes: </strong>
                       <span style={{ fontSize: "1.1rem", fontWeight: "bold", color: "#2e7d32" }}>
-                        Scor General: {fixes.scoresBefore.overall}/100 → {fixes.scoresAfter.overall}/100
-                        {" "}(+{fixes.scoresAfter.overall - fixes.scoresBefore.overall} pct)
+                        Overall Score: {fixes.scoresBefore.overall}/100 → {fixes.scoresAfter.overall}/100
+                        {" "}(+{fixes.scoresAfter.overall - fixes.scoresBefore.overall} pts)
                       </span>
                     </div>
                   )}
 
                   <h3 style={{ marginBottom: "0.8rem" }}>
-                    Pachetul de fișiere gata de descărcat ({fixes.files?.length || 0}):
+                    Ready-to-download file package ({fixes.files?.length || 0}):
                   </h3>
                   <div style={{ display: "grid", gap: "0.75rem" }}>
                     {(fixes.files || []).map((file) => (
@@ -464,7 +468,7 @@ export default function Audit() {
                           href={`/api${scanPath(id)}/fixes/download?path=${encodeURIComponent(file.path)}`}
                           download
                         >
-                          Descarcă ↓
+                          Download ↓
                         </a>
                       </div>
                     ))}
@@ -475,20 +479,20 @@ export default function Audit() {
             <section className="audit-panel">
               <div className="audit-section-heading">
                 <div>
-                  <span className="audit-eyebrow">PLAN DE ÎMBUNĂTĂȚIRE</span>
-                  <h2>Începe cu ce contează</h2>
+                  <span className="audit-eyebrow">IMPROVEMENT PLAN</span>
+                  <h2>Start with what matters</h2>
                 </div>
-                <span>{report.summary.totalFindings} constatări</span>
+                <span>{report.summary.totalFindings} findings</span>
               </div>
               <div className="audit-filters">
                 <label>
-                  Categorie
+                  Category
                   <select
-                    aria-label="Categorie"
+                    aria-label="Category"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
                   >
-                    <option value="all">Toate categoriile</option>
+                    <option value="all">All categories</option>
                     {Object.entries(categories).map(([key, label]) => (
                       <option key={key} value={key}>
                         {label}
@@ -497,13 +501,13 @@ export default function Audit() {
                   </select>
                 </label>
                 <label>
-                  Prioritate
+                  Priority
                   <select
-                    aria-label="Prioritate"
+                    aria-label="Priority"
                     value={level}
                     onChange={(e) => setLevel(e.target.value)}
                   >
-                    <option value="all">Toate prioritățile</option>
+                    <option value="all">All priorities</option>
                     {Object.entries(severity).map(([key, label]) => (
                       <option key={key} value={key}>
                         {label}
@@ -521,12 +525,12 @@ export default function Audit() {
                   )
                   .map((f) => <Finding key={f.fingerprint} finding={f} />)
               ) : (
-                <p>Nu există constatări pentru selecția curentă.</p>
+                <p>No findings match the current selection.</p>
               )}
             </section>
             {report.limitations?.length > 0 && (
               <section className="audit-panel">
-                <h2>Limitele analizei</h2>
+                <h2>Analysis limitations</h2>
                 <ul>
                   {report.limitations.map((l, i) => (
                     <li key={i}>{l}</li>
@@ -536,16 +540,16 @@ export default function Audit() {
             )}
             <div className="audit-columns">
               <section className="audit-panel">
-                <span className="audit-eyebrow">EVOLUȚIE</span>
-                <h2>Ce s-a schimbat?</h2>
+                <span className="audit-eyebrow">PROGRESS</span>
+                <h2>What changed?</h2>
                 <label>
-                  Compară cu o analiză anterioară
+                  Compare with a previous analysis
                   <select
-                    aria-label="Compară cu o analiză anterioară"
+                    aria-label="Compare with a previous analysis"
                     value={previous}
                     onChange={(e) => setPrevious(e.target.value)}
                   >
-                    <option value="">Alege o scanare</option>
+                    <option value="">Choose a scan</option>
                     {comparable.map((s) => (
                       <option key={s.scanId} value={s.scanId}>
                         {date(s.createdAt)}
@@ -555,35 +559,35 @@ export default function Audit() {
                 </label>
                 {!comparable.length && (
                   <p>
-                    Comparația devine disponibilă după două analize finalizate
-                    ale aceleiași adrese.
+                    Comparison becomes available after two completed analyses
+                    of the same URL.
                   </p>
                 )}
                 {previous && !comparison && (
-                  <p role="status">Încărcăm comparația…</p>
+                  <p role="status">Loading comparison…</p>
                 )}
                 {comparison?.error && <p role="alert">{comparison.error}</p>}
                 {comparison && !comparison.error && (
                   <>
                     <p>
-                      {comparison.resolved.length} rezolvate ·{" "}
-                      {comparison.new.length} noi ·{" "}
-                      {comparison.remaining.length} persistente
+                      {comparison.resolved.length} resolved ·{" "}
+                      {comparison.new.length} new ·{" "}
+                      {comparison.remaining.length} remaining
                     </p>
                     <ul>
                       {Object.entries(comparison.scoreDelta).map(
                         ([key, value]) => (
                           <li key={key}>
                             {scoreLabels[key] || key}: {value > 0 ? "+" : ""}
-                            {value} puncte
+                            {value} points
                           </li>
                         ),
                       )}
                     </ul>
                     {[
-                      ["resolved", "Rezolvate"],
-                      ["new", "Noi"],
-                      ["remaining", "Persistente"],
+                      ["resolved", "Resolved"],
+                      ["new", "New"],
+                      ["remaining", "Remaining"],
                     ].map(([key, label]) => (
                       <details key={key}>
                         <summary>
@@ -602,15 +606,15 @@ export default function Audit() {
                 )}
               </section>
               <section className="audit-panel">
-                <span className="audit-eyebrow">DATELE TALE, ÎN CONTEXT</span>
-                <h2>Performanța campaniilor</h2>
+                <span className="audit-eyebrow">YOUR DATA, IN CONTEXT</span>
+                <h2>Campaign performance</h2>
                 <p>
-                  Încarcă un CSV pentru concluzii susținute de datele tale.
-                  Maximum 5 MB.
+                  Upload a CSV for insights backed by your own data. Maximum 5
+                  MB.
                 </p>
                 <form onSubmit={upload}>
                   <label>
-                    Fișier CSV
+                    CSV file
                     <input
                       name="file"
                       type="file"
@@ -620,28 +624,28 @@ export default function Audit() {
                     />
                   </label>
                   <button className="button button--green" disabled={uploading}>
-                    {uploading ? "Analizăm datele…" : "Analizează CSV →"}
+                    {uploading ? "Analyzing data…" : "Analyze CSV →"}
                   </button>
                 </form>
                 {uploadError && <p role="alert">{uploadError}</p>}
                 {report.performance && (
                   <div aria-live="polite">
-                    <h3>{report.performance.rowCount} rânduri analizate</h3>
+                    <h3>{report.performance.rowCount} rows analyzed</h3>
                     {report.performance.warnings.map((w, i) => (
                       <p key={i}>{w}</p>
                     ))}
                     {!report.performance.insights.length && (
-                      <p>Date insuficiente pentru concluzii comparative.</p>
+                      <p>Not enough data for comparative insights.</p>
                     )}
                     {report.performance.insights.map((insight, i) => (
                       <article className="audit-insight" key={i}>
                         <h4>{insight.statement}</h4>
-                        <p>Încredere: {severity[insight.confidence]}</p>
-                        <p>Indicator: {insight.evidence.metric}</p>
+                        <p>Confidence: {severity[insight.confidence]}</p>
+                        <p>Metric: {insight.evidence.metric}</p>
                         <ul>
                           {insight.evidence.groups.map((g, j) => (
                             <li key={j}>
-                              {g.name}: n={g.n}, medie {g.mean}, total {g.total}
+                              {g.name}: n={g.n}, mean {g.mean}, total {g.total}
                             </li>
                           ))}
                         </ul>
@@ -656,18 +660,18 @@ export default function Audit() {
         )}
         <section className="audit-panel">
           <div className="audit-section-heading">
-            <h2>Istoricul analizelor</h2>
+            <h2>Analysis history</h2>
             <button
               onClick={() => {
                 setHistoryError("");
                 setRetry((n) => n + 1);
               }}
             >
-              Actualizează
+              Refresh
             </button>
           </div>
           {historyError && <p role="alert">{historyError}</p>}
-          {!history.length && <p>Scanările tale vor apărea aici.</p>}
+          {!history.length && <p>Your scans will appear here.</p>}
           <ul className="audit-history">
             {history.map((s) => (
               <li key={s.scanId}>
@@ -686,7 +690,7 @@ export default function Audit() {
         </section>
       </main>
       <footer className="audit-footer">
-        Market Fixer · Recomandări susținute de dovezi
+        Market Fixer · Evidence-backed recommendations
       </footer>
     </div>
   );

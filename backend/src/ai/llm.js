@@ -6,8 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Agent } from 'undici';
 
-// Încarcă automat .env din rădăcina proiectului sau din backend/ dacă nu a fost încărcat deja
-(function loadEnvAutomatically() {
+// Încarcă automat .env din rădăcina proiectului sau din backend/
+function loadEnvAutomatically(overwrite = false) {
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
     path.resolve(__dirname, '..', '..', '..', '.env'),
@@ -24,7 +24,7 @@ import { Agent } from 'undici';
           if (eqIdx === -1) continue;
           const key = trimmed.slice(0, eqIdx).trim();
           const val = trimmed.slice(eqIdx + 1).trim().replace(/^['"]|['"]$/g, '');
-          if (key && !process.env[key]) {
+          if (key && (overwrite || !process.env[key])) {
             process.env[key] = val;
           }
         }
@@ -33,7 +33,8 @@ import { Agent } from 'undici';
       // ignore env read errors
     }
   }
-})();
+}
+loadEnvAutomatically();
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
@@ -60,32 +61,45 @@ export class AiGenerationError extends Error {
 }
 
 async function apiError(res, provider) {
-  // Nu expune răspunsul brut: poate conține cheia, URL-uri sau date ale proiectului.
   const payload = await res.json().catch(() => null);
   const error = payload?.error;
+  const errMsg = String(error?.message || '');
   const disabled = error?.details?.some?.((detail) => detail.reason === 'SERVICE_DISABLED')
-    || /has not been used.*or it is disabled|API.*is disabled/i.test(error?.message || '');
+    || /has not been used.*or it is disabled|API.*is disabled/i.test(errMsg);
   let message;
-  if (disabled) {
+  if (/data policy|privacy|free model/i.test(errMsg)) {
+    message = `${provider}: Pentru a folosi modelele gratuite (:free) pe OpenRouter, activează opțiunea „Enable free endpoints that may train on inputs” din https://openrouter.ai/settings/privacy și încearcă din nou.`;
+  } else if (disabled) {
     message = `${provider}: API-ul este dezactivat în proiectul Google Cloud asociat cheii. Activează API-ul ${provider === 'Vertex AI' ? 'Vertex AI (aiplatform.googleapis.com)' : 'Gemini (generativelanguage.googleapis.com)'}, așteaptă câteva minute și încearcă din nou.`;
-  } else if (res.status === 401 || (res.status === 400 && /API.?key/i.test(error?.message || ''))) {
+  } else if (res.status === 401 || (res.status === 400 && /API.?key/i.test(errMsg))) {
     message = `${provider}: cheia API este invalidă sau expirată. Actualizează cheia configurată și încearcă din nou.`;
+  } else if (res.status === 402) {
+    message = `${provider}: modelul selectat necesită credit sau contul are balanța 0. Folosește un model cu sufixul :free sau openrouter/free.`;
   } else if (res.status === 403) {
     message = `${provider}: acces refuzat. Verifică permisiunile și restricțiile cheii API în proiectul asociat.`;
   } else if (res.status === 429) {
-    message = `${provider}: limita de cereri sau cota disponibilă a fost depășită. Verifică cota și facturarea contului înainte de a reîncerca.`;
+    message = `${provider}: limita de cereri gratuite pe minut a fost atinsă temporar (${errMsg || 'HTTP 429'}). Reîncearcă în câteva secunde.`;
   } else if (res.status === 404) {
-    message = `${provider}: modelul configurat nu este disponibil. Verifică setarea ${provider === 'OpenAI' ? 'OPENAI_MODEL' : 'GEMINI_MODEL'}.`;
+    message = `${provider}: modelul configurat nu este disponibil (${errMsg || 'HTTP 404'}). Verifică https://openrouter.ai/settings/privacy dacă folosești un model :free.`;
   } else if (res.status >= 500) {
     message = `${provider}: serviciul este temporar indisponibil. Încearcă din nou mai târziu.`;
   } else {
-    message = `${provider}: cererea de generare a fost respinsă (HTTP ${res.status}). Verifică modelul și configurația API.`;
+    message = `${provider}: cererea de generare a fost respinsă (HTTP ${res.status}${errMsg ? ` — ${errMsg}` : ''}).`;
   }
   return new AiGenerationError(message, { status: res.status });
 }
 
 export function resolveApiKey(explicitKey) {
-  return String(explicitKey || process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || '').trim();
+  if (!process.env.OPENROUTER_API_KEY) {
+    loadEnvAutomatically(true);
+  }
+  return String(
+    explicitKey ||
+      process.env.OPENROUTER_API_KEY ||
+      process.env.GEMINI_API_KEY ||
+      process.env.OPENAI_API_KEY ||
+      '',
+  ).trim();
 }
 
 function parseJsonText(text) {
@@ -104,6 +118,69 @@ function parseJsonText(text) {
     }
     throw new Error('Răspunsul LLM nu conține JSON valid.');
   }
+}
+
+async function callOpenRouter(key, prompt, timeoutMs) {
+  const preferredModel = process.env.OPENROUTER_MODEL || 'moonshotai/kimi-k2:free';
+  const candidateModels = Array.from(
+    new Set([
+      preferredModel,
+      'moonshotai/kimi-k2:free',
+      'meta-llama/llama-3.3-70b-instruct:free',
+      'google/gemma-3-27b-it:free',
+      'mistralai/mistral-small-3.1-24b-instruct:free',
+      'openrouter/free',
+    ]),
+  );
+
+  // Per-model timeout (45s) care trece automat la următorul model în loc să arunce eroare imediat
+  const perModelTimeout = timeoutMs === null ? 45_000 : Math.min(timeoutMs, 45_000);
+
+  let lastErr = null;
+  for (const model of candidateModels) {
+    try {
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${key}`,
+          'HTTP-Referer': 'http://localhost:4000',
+          'X-Title': 'MarketFixer UX Redesign',
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.25,
+          max_tokens: 2800,
+          reasoning: { effort: 'none', exclude: true },
+          messages: [
+            {
+              role: 'system',
+              content: 'Return ONLY a valid, compact JSON object without markdown code blocks or reasoning commentary.',
+            },
+            { role: 'user', content: prompt },
+          ],
+        }),
+        signal: AbortSignal.timeout(perModelTimeout),
+      });
+
+      if (!res.ok) {
+        lastErr = await apiError(res, `OpenRouter (${model})`);
+        if (res.status === 401) throw lastErr;
+        continue;
+      }
+
+      const data = await res.json();
+      const content = data?.choices?.[0]?.message?.content;
+      if (!content) continue;
+      return { data: parseJsonText(content), provider: `openrouter:${data?.model || model}` };
+    } catch (err) {
+      if (err instanceof AiGenerationError && err.status === 401) throw err;
+      // Dacă un model gratuit e prea lent (TimeoutError), trecem la următorul model din listă!
+      lastErr = err;
+    }
+  }
+
+  throw lastErr || new Error('Apelul OpenRouter a eșuat.');
 }
 
 async function callOpenAi(key, prompt, timeoutMs) {
@@ -192,15 +269,94 @@ async function callGemini(key, prompt, timeoutMs) {
 }
 
 /**
+ * Citește textul vizibil din imagini (OCR) printr-un model de vizualizare pe OpenRouter.
+ * Opțional: dacă nu există cheie OpenRouter sau niciun model nu răspunde, returnează listă goală.
+ */
+export async function readImagesText(imageUrls, { apiKey, timeoutMs = 12_000, maxModels = 1 } = {}) {
+  const key = resolveApiKey(apiKey);
+  const isOpenRouter =
+    key && (key.startsWith('sk-or-') || key === String(process.env.OPENROUTER_API_KEY || '').trim());
+  const urls = (imageUrls || []).filter((u) => /^https?:\/\//i.test(u)).slice(0, 6);
+  if (!isOpenRouter || !urls.length) return { results: [], provider: null };
+
+  const models = Array.from(
+    new Set(
+      [
+        process.env.OPENROUTER_VISION_MODEL,
+        'qwen/qwen2.5-vl-72b-instruct:free',
+        'meta-llama/llama-4-maverick:free',
+        'google/gemma-3-27b-it:free',
+        'mistralai/mistral-small-3.1-24b-instruct:free',
+      ].filter(Boolean),
+    ),
+  ).slice(0, maxModels + (process.env.OPENROUTER_VISION_MODEL ? 1 : 0));
+
+  const instruction =
+    `Transcrie exact textul vizibil din fiecare dintre cele ${urls.length} imagini, în ordinea primită. ` +
+    'Nu traduce, nu interpreta, nu completa și nu inventa. Păstrează cifrele exact cum apar. ' +
+    'Dacă o imagine nu conține text, folosește "". ' +
+    'Returnează exclusiv JSON valid: {"images":[{"index":0,"text":""}]}';
+
+  for (const model of models) {
+    try {
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${key}`,
+          'HTTP-Referer': 'http://localhost:4000',
+          'X-Title': 'MarketFixer Image Text',
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0,
+          messages: [
+            {
+              role: 'user',
+              content: [
+                { type: 'text', text: instruction },
+                ...urls.map((url) => ({ type: 'image_url', image_url: { url } })),
+              ],
+            },
+          ],
+        }),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const parsed = parseJsonText(data?.choices?.[0]?.message?.content);
+      const results = (Array.isArray(parsed?.images) ? parsed.images : [])
+        .map((item, position) => {
+          const index = Number.isInteger(item?.index) ? item.index : position;
+          return { url: urls[index], text: String(item?.text || '').trim() };
+        })
+        .filter((item) => item.url && item.text);
+      return { results, provider: `openrouter:${data?.model || model}` };
+    } catch {
+      // încercăm următorul model de vizualizare
+    }
+  }
+  return { results: [], provider: null };
+}
+
+/**
  * Trimite promptul și returnează { data, provider }. Aruncă eroare dacă nu există cheie
  * sau dacă API-ul eșuează (apelantul decide fallback-ul).
  * timeoutMs: null așteaptă răspunsul fără limită; implicit, analiza rămâne limitată.
  */
 export async function generateJson({ prompt, apiKey, timeoutMs = DEFAULT_TIMEOUT_MS }) {
   const key = resolveApiKey(apiKey);
-  if (!key) throw new Error('Nu există cheie API (GEMINI_API_KEY sau OPENAI_API_KEY).');
+  if (!key) {
+    throw new Error('Nu există cheie API (OPENROUTER_API_KEY, GEMINI_API_KEY sau OPENAI_API_KEY).');
+  }
   try {
-    return await (key.startsWith('sk-') ? callOpenAi(key, prompt, timeoutMs) : callGemini(key, prompt, timeoutMs));
+    if (key.startsWith('sk-or-') || key === String(process.env.OPENROUTER_API_KEY || '').trim()) {
+      return await callOpenRouter(key, prompt, timeoutMs);
+    }
+    if (key.startsWith('sk-')) {
+      return await callOpenAi(key, prompt, timeoutMs);
+    }
+    return await callGemini(key, prompt, timeoutMs);
   } catch (cause) {
     if (cause instanceof AiGenerationError) throw cause;
     if (cause.name === 'TimeoutError' || cause.name === 'AbortError') {

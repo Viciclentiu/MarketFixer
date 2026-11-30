@@ -1,6 +1,5 @@
-// Analiza CSV de performanță: detectează automat dimensiunile (coloane categoriale)
-// și metricile (coloane numerice), grupează și compară mediile cu mărimea eșantionului (n).
-// Respectă principiul MarketFixer: doar comparații observate în date, fără speculații despre public.
+// Campaign performance CSV analyzer: automatically detects categorical dimensions
+// and numeric metrics, groups rows, and compares observed means with sample sizes (n).
 import { parse as parseCsvSync } from 'csv-parse/sync';
 
 const DATE_OR_ID_COL_RE = /^(id|uuid|guid|date|data|created_at|updated_at|timestamp|url|link|permalink|post_id)$/i;
@@ -12,13 +11,11 @@ export function parseNumericValue(raw) {
   const trimmed = raw.trim();
   if (!trimmed || DATE_VALUE_RE.test(trimmed)) return null;
 
-  // Eliminăm simboluri valutare, procente și spații
   const cleaned = trimmed
     .replace(/[%€$£]|(?:\b(?:ron|lei|eur|usd)\b)/gi, '')
     .replace(/\s+/g, '');
   if (!cleaned || !/\d/.test(cleaned)) return null;
 
-  // Tratare separatori mii/zecimale: ex "1.234,56" vs "1,234.56" vs "12,5"
   let normalized = cleaned;
   if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(cleaned)) {
     normalized = cleaned.replace(/\./g, '').replace(',', '.');
@@ -105,7 +102,7 @@ export function analyzePerformance(rowsInput, { columns } = {}) {
   const rowCount = rows.length;
 
   if (rowCount === 0) {
-    warnings.push('Setul de date este gol (0 rânduri).');
+    warnings.push('Dataset is empty (0 rows).');
     return {
       rowCount: 0,
       columnsDetected: { dimensions: [], metrics: [] },
@@ -115,22 +112,21 @@ export function analyzePerformance(rowsInput, { columns } = {}) {
   }
 
   if (rowCount < 5) {
-    warnings.push(`Setul de date conține doar ${rowCount} rânduri; rezultatele au relevanță statistică redusă.`);
+    warnings.push(`Dataset contains only ${rowCount} row(s); results have low statistical significance.`);
   }
 
   const columnsDetected = detectColumns(rows, columns);
 
   if (columnsDetected.dimensions.length === 0) {
-    warnings.push('Nu a fost detectată nicio coloană categorială (dimensiune) pentru grupare.');
+    warnings.push('No categorical column (dimension) detected for grouping.');
   }
   if (columnsDetected.metrics.length === 0) {
-    warnings.push('Nu a fost detectată nicio coloană numerică (metrică) pentru calculul mediilor.');
+    warnings.push('No numeric column (metric) detected for computing averages.');
   }
 
   const insights = [];
 
   for (const dim of columnsDetected.dimensions) {
-    // Verificăm cardinalitatea dimensiunii
     const distinctValues = new Set(
       rows
         .map((r) => String(r[dim] ?? '').trim())
@@ -138,12 +134,12 @@ export function analyzePerformance(rowsInput, { columns } = {}) {
     );
     if (distinctValues.size < 2) continue;
     if (distinctValues.size > 25 && distinctValues.size > rowCount * 0.7) {
-      warnings.push(`Coloana „${dim}” are aproape doar valori unice (${distinctValues.size} din ${rowCount} rânduri) și a fost omisă din grupări.`);
+      warnings.push(`Column "${dim}" contains mostly unique values (${distinctValues.size} of ${rowCount} rows) and was skipped from grouping.`);
       continue;
     }
 
     for (const metric of columnsDetected.metrics) {
-      const groupBuckets = new Map(); // groupName -> number[]
+      const groupBuckets = new Map();
 
       for (const row of rows) {
         const rawGroup = String(row[dim] ?? '').trim();
@@ -169,7 +165,6 @@ export function analyzePerformance(rowsInput, { columns } = {}) {
 
       if (groups.length < 2) continue;
 
-      // Sortăm grupurile descrescător după medie
       groups.sort((a, b) => b.mean - a.mean || b.n - a.n);
 
       const top = groups[0];
@@ -183,18 +178,18 @@ export function analyzePerformance(rowsInput, { columns } = {}) {
 
       if (minN < 5 || comparedMinN < 5) {
         confidence = 'low';
-        caveat = `Eșantion mic (n=${minN} în cel mai mic grup), nu generaliza fără date suplimentare.`;
+        caveat = `Small sample size (n=${minN} in the smallest group); do not generalize without more data.`;
       } else if (minN < 15) {
         confidence = 'medium';
-        caveat = `Eșantion moderat (n minim = ${minN}); urmărește evoluția pe un volum mai mare.`;
+        caveat = `Moderate sample size (min n = ${minN}); monitor trends over a larger volume.`;
       }
 
       const ratio = bottom.mean > 0 ? round2(top.mean / bottom.mean) : null;
       const diffText = ratio && ratio >= 1.2
-        ? `de ${ratio}× mai mare decât`
-        : `peste`;
+        ? `${ratio}× higher than`
+        : `above`;
 
-      const statement = `Pentru dimensiunea „${dim}”, grupul „${top.name}” (n=${top.n}) are o medie observată a metricii „${metric}” de ${top.mean} (total ${top.total}), ${diffText} grupul „${bottom.name}” (n=${bottom.n}, medie ${bottom.mean}, total ${bottom.total}).`;
+      const statement = `For dimension "${dim}", group "${top.name}" (n=${top.n}) has an observed mean "${metric}" of ${top.mean} (total ${top.total}), ${diffText} group "${bottom.name}" (n=${bottom.n}, mean ${bottom.mean}, total ${bottom.total}).`;
 
       const insight = {
         statement,

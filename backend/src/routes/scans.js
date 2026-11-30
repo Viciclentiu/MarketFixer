@@ -11,6 +11,7 @@ import {
 } from '../crawler/index.js';
 import { compareReports } from '../compare.js';
 import { computeScoresFromFindings } from '../analyzers/index.js';
+import { resolveApiKey } from '../ai/llm.js';
 import { remediateSite } from '../remediator/index.js';
 import { buildZipBuffer } from '../remediator/zip.js';
 
@@ -156,7 +157,7 @@ export function createScansRouter({
           ],
         };
 
-      const apiKey = req.body?.apiKey || process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY;
+      const apiKey = resolveApiKey(req.body?.apiKey);
       const result = await remediateSite(snapshot, report, { analyzeSite, apiKey });
       if (typeof db.saveFixes === 'function') {
         db.saveFixes(id, result);

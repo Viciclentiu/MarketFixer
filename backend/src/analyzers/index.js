@@ -33,9 +33,9 @@ const SEVERITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
 const EFFORT_ORDER = { low: 0, medium: 1, high: 2 };
 
 const BASE_LIMITATION =
-  'Regulile statice analizează HTML-ul returnat de server (fără execuția JavaScript); conținutul randat exclusiv pe client (SPA) este evaluat doar de Lighthouse, pe pagina auditată.';
+  'Static rules analyze server-returned HTML (without executing JavaScript); client-only rendered content (SPA) is evaluated only by Lighthouse on the audited page.';
 const FIELD_DATA_LIMITATION =
-  'Metricile Core Web Vitals din teren (date reale de la utilizatori) și traficul nu pot fi măsurate fără Google Search Console / CrUX; Lighthouse măsoară în laborator.';
+  'Field Core Web Vitals (real user data) and traffic cannot be measured without Google Search Console / CrUX; Lighthouse measures lab data.';
 
 export const DEFAULT_LIMITATIONS = [
   BASE_LIMITATION,
@@ -160,7 +160,7 @@ function compactLighthouse(lh) {
  */
 export async function analyzeSite(
   crawlResult,
-  { onProgress, lighthouse = null, contentAi = false, apiKey, generate } = {},
+  { onProgress, lighthouse = null, contentAi = false, skipSerp = false, apiKey, generate } = {},
 ) {
   const safeCrawl = crawlResult && typeof crawlResult === 'object' ? crawlResult : { site: {}, pages: [] };
   const totalSteps = MODULES.length + (contentAi ? 1 : 0);
@@ -189,13 +189,13 @@ export async function analyzeSite(
     rawFindings = rawFindings.filter((f) => !redundantKeys.has(`${f.ruleId}|${normalizeUrl(f.pageUrl)}`));
     rawFindings.push(...lhFindings);
     limitations.push(
-      `Google Lighthouse ${lighthouse.lighthouseVersion ?? ''} (${lighthouse.formFactor}) a auditat ${lighthouse.url} într-un Chromium real. Celelalte pagini sunt verificate cu reguli statice.`,
-      'Pe paginile fără Lighthouse, contrastul culorilor nu este verificat (JSDOM nu calculează CSS-ul real).',
+      `Google Lighthouse ${lighthouse.lighthouseVersion ?? ''} (${lighthouse.formFactor}) audited ${lighthouse.url} in a real Chromium browser. Other pages are checked with static rules.`,
+      'On pages without Lighthouse, color contrast is not verified (JSDOM does not compute real CSS styles).',
     );
   } else {
     limitations.push(...(accessibility.ACCESSIBILITY_LIMITATIONS ?? []));
     if (lighthouse && !lighthouse.available) {
-      limitations.push(`Google Lighthouse nu a putut rula: ${lighthouse.error}. Auditul tehnic folosește doar reguli statice.`);
+      limitations.push(`Google Lighthouse could not run: ${lighthouse.error}. The technical audit uses static rules only.`);
     }
   }
 
@@ -209,7 +209,7 @@ export async function analyzeSite(
 
   // Analiza SerpApi (Google Search + People Also Ask) dacă există SERPAPI_KEY
   let serpData = null;
-  if (process.env.SERPAPI_KEY) {
+  if (!skipSerp && process.env.SERPAPI_KEY) {
     const serp = await runSerpAnalysis(safeCrawl);
     rawFindings.push(...serp.findings);
     serpData = serp.serpData;

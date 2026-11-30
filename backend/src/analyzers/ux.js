@@ -1,5 +1,5 @@
-// Reguli UX și arhitectură a informației: adâncime în site, pagini orfane,
-// navigație principală (<nav>), CTA pe homepage și texte de link vagi.
+// UX & Information Architecture rules: click depth, orphan pages,
+// primary navigation (<nav>), homepage CTA, and vague link texts.
 import { findHomePage, finding, fold, htmlPages, isHomePage, load, normalizeSpace, normalizeUrl, sameOrigin, snippetOf, truncate } from './utils.js';
 
 export const MAX_RECOMMENDED_DEPTH = 3;
@@ -31,17 +31,15 @@ const VAGUE_LINK_TEXTS = new Set([
   'link',
 ]);
 
-const CTA_PATTERNS = /\b(contact(?:eaza|ati)?|cere\s+(?:o\s+)?oferta|solicita\s+(?:o\s+)?oferta|oferta|programeaza|programare|rezerva|rezervare|cumpara|comanda|adauga\s+in\s+cos|inscrie-te|inregistreaza-te|incepe|testeaza|demo| Suna\s+acum|suna-ne|scrie-ne|get\s+started|book\s+now|buy\s+now|contact\s+us|request\s+a\s+quote)\b/i;
+const CTA_PATTERNS = /\b(contact(?:eaza|ati)?|cere\s+(?:o\s+)?oferta|solicita\s+(?:o\s+)?oferta|oferta|programeaza|programare|rezerva|rezervare|cumpara|comanda|adauga\s+in\s+cos|inscrie-te|inregistreaza-te|incepe|testeaza|demo|suna\s+acum|suna-ne|scrie-ne|get\s+started|book\s+now|buy\s+now|contact\s+us|request\s+a\s+quote)\b/i;
 
 function countTopLevelNavLinks($, navEl) {
   const $nav = $(navEl);
-  // Dacă există o listă <ul>/<ol>, numărăm itemii de nivel 1
   const topLists = $nav.find('ul, ol').filter((_, ul) => $(ul).parentsUntil(navEl, 'ul, ol').length === 0);
   if (topLists.length > 0) {
     const items = topLists.first().children('li');
     if (items.length > 0) return items.length;
   }
-  // Altfel, linkurile care nu sunt în sub-liste
   const topLinks = $nav.find('a[href]').filter((_, a) => $(a).parentsUntil(navEl, 'ul ul, ol ol, [role="menu"]').length === 0);
   return topLinks.length;
 }
@@ -50,7 +48,6 @@ function hasClearCta($) {
   const candidates = $('a[href], button, input[type="submit"], input[type="button"], [role="button"]').toArray();
   for (const el of candidates) {
     const $el = $(el);
-    // Ignorăm linkurile din subsol
     if ($el.closest('footer, [role="contentinfo"]').length) continue;
     const raw = normalizeSpace($el.text() || $el.attr('value') || $el.attr('aria-label') || '');
     const folded = fold(raw);
@@ -70,7 +67,7 @@ export function run(crawlResult) {
 
   const origin = crawlResult?.site?.origin || crawlResult?.site?.rootUrl || pages[0]?.url || '';
 
-  // ---- 1. Pagini prea adânci (depth > 3)
+  // ---- 1. Deep pages (depth > 3)
   const deepPages = pages.filter((p) => Number.isFinite(Number(p.depth)) && Number(p.depth) > MAX_RECOMMENDED_DEPTH);
   for (const page of deepPages) {
     findings.push(finding({
@@ -78,19 +75,19 @@ export function run(crawlResult) {
       category: C,
       severity: page.depth >= 5 ? 'medium' : 'low',
       pageUrl: page.url,
-      title: 'Pagină îngropată prea adânc în structura site-ului',
+      title: 'Page is buried too deep in site structure',
       evidence: {
-        summary: `Pagina se află la ${page.depth} clickuri distanță de pagina principală`,
+        summary: `Page is ${page.depth} clicks away from the homepage`,
         value: page.depth,
-        expected: `cel mult ${MAX_RECOMMENDED_DEPTH} clickuri de la homepage`,
+        expected: `at most ${MAX_RECOMMENDED_DEPTH} clicks from the homepage`,
       },
-      whyItMatters: 'Utilizatorii și motoarele de căutare ajung greu la paginile aflate la mai mult de 3 clickuri de pagina principală.',
-      recommendation: 'Adaugă linkuri către această pagină din categorii principale, din meniu sau din articole/pagini apropiate de homepage.',
+      whyItMatters: 'Users and search engines struggle to discover pages buried more than 3 clicks deep.',
+      recommendation: 'Link to this page from top-level categories, navigation, or pages closer to the homepage.',
       effort: 'medium',
     }));
   }
 
-  // ---- 2. Pagini orfane (fără niciun link intern primit din altă pagină)
+  // ---- 2. Orphan pages
   if (pages.length > 1) {
     const incomingCount = new Map();
     for (const p of pages) {
@@ -102,9 +99,7 @@ export function run(crawlResult) {
       const fromNorm = normalizeUrl(p.url);
       const seenTargets = new Set();
 
-      // Linkuri raportate de crawler
       const rawLinks = Array.isArray(p.links) ? p.links.map((l) => l?.href) : [];
-      // Plus linkurile <a href> din HTML (pentru fixture-uri unde p.links e gol)
       const $ = load(p);
       $('a[href]').each((_, a) => rawLinks.push($(a).attr('href')));
 
@@ -130,21 +125,21 @@ export function run(crawlResult) {
           category: C,
           severity: 'medium',
           pageUrl: p.url,
-          title: 'Pagină orfană (nicio altă pagină nu trimite către ea)',
+          title: 'Orphan page (no internal links point to it)',
           evidence: {
-            summary: `Nicio pagină analizată nu conține un link intern către ${truncate(p.url, 120)}`,
+            summary: `No analyzed page links internally to ${truncate(p.url, 120)}`,
             value: 0,
-            expected: 'cel puțin 1 link intern din altă pagină',
+            expected: 'at least 1 internal link from another page',
           },
-          whyItMatters: 'Paginile orfane nu pot fi descoperite de vizitatori prin navigare normală și primesc foarte puțină autoritate SEO.',
-          recommendation: 'Include pagina în meniul relevant, într-o pagină de categorie sau adaugă linkuri contextuale din alte pagini.',
+          whyItMatters: 'Orphan pages cannot be discovered through normal navigation and receive minimal SEO authority.',
+          recommendation: 'Add the page to a relevant menu, category page, or contextual links from related pages.',
           effort: 'low',
         }));
       }
     }
   }
 
-  // ---- 3. Meniu <nav> și linkuri vagi pe fiecare pagină
+  // ---- 3. Primary <nav> and vague links
   const pagesWithoutNav = [];
   for (const page of pages) {
     const $ = load(page);
@@ -160,21 +155,21 @@ export function run(crawlResult) {
           category: C,
           severity: 'low',
           pageUrl: page.url,
-          title: 'Meniul principal are prea multe opțiuni de nivel 1',
+          title: 'Primary menu has too many top-level items',
           evidence: {
-            summary: `Meniul <nav> conține ${topCount} elemente de nivel 1`,
+            summary: `The <nav> menu contains ${topCount} top-level items`,
             snippet: snippetOf($, primaryNav.get(0), 250),
             value: topCount,
-            expected: `5–${MAX_TOP_NAV_LINKS} opțiuni principale`,
+            expected: `5–${MAX_TOP_NAV_LINKS} primary items`,
           },
-          whyItMatters: 'Un meniu supraîncărcat îngreunează alegerea rapidă (paradoxul alegerii) și ocupă prea mult spațiu pe mobil.',
-          recommendation: `Grupează paginile secundare în submeniuri sau mută linkurile administrative (Termeni, Politici) în subsol, păstrând cel mult ${MAX_TOP_NAV_LINKS} categorii principale.`,
+          whyItMatters: 'An overloaded menu slows decision-making (choice overload) and crowds mobile layouts.',
+          recommendation: `Group secondary pages into submenus or move administrative links (Terms, Policies) to the footer, keeping at most ${MAX_TOP_NAV_LINKS} main categories.`,
           effort: 'medium',
         }));
       }
     }
 
-    // ---- 5. Texte de link vagi
+    // ---- 5. Vague link texts
     const vagueEls = [];
     $('a[href]').each((_, el) => {
       const $el = $(el);
@@ -187,21 +182,21 @@ export function run(crawlResult) {
     });
 
     if (vagueEls.length > 0) {
-      const examples = [...new Set(vagueEls.slice(0, 4).map((v) => `„${v.text}”`))].join(', ');
+      const examples = [...new Set(vagueEls.slice(0, 4).map((v) => `"${v.text}"`))].join(', ');
       findings.push(finding({
         ruleId: 'ux.links.vague_text',
         category: C,
         severity: vagueEls.length >= 3 ? 'medium' : 'low',
         pageUrl: page.url,
-        title: 'Linkuri cu text vag („click aici”, „mai mult”, „detalii”)',
+        title: 'Links with vague anchor text ("click here", "read more", "details")',
         evidence: {
-          summary: `${vagueEls.length} link(uri) folosesc formulări generice (${examples})`,
+          summary: `${vagueEls.length} link(s) use generic labels (${examples})`,
           snippet: snippetOf($, vagueEls[0].el),
           value: vagueEls.length,
-          expected: 'text de ancoră descriptiv (ex: „Vezi tarifele de consultanță”)',
+          expected: 'descriptive anchor text (e.g., "View consulting rates")',
         },
-        whyItMatters: 'Utilizatorii care scanează vizual pagina nu înțeleg unde duce linkul fără să citească tot paragraful, iar motoarele de căutare pierd contextul despre pagina țintă.',
-        recommendation: 'Înlocuiește textele „click aici” / „detalii” cu destinația concretă a linkului (ex: „Descarcă ghidul PDF”, „Vezi portofoliul de proiecte”).',
+        whyItMatters: 'Visitors scanning the page cannot tell where a vague link leads without reading the surrounding paragraph, and search engines lose anchor context.',
+        recommendation: 'Replace generic labels like "click here" or "details" with the concrete destination (e.g., "Download PDF guide", "View full menu").',
         effort: 'low',
       }));
     }
@@ -214,19 +209,19 @@ export function run(crawlResult) {
       severity: 'medium',
       pageUrl: pagesWithoutNav.length === 1 ? pagesWithoutNav[0] : null,
       affectedPages: pagesWithoutNav,
-      title: 'Lipsește elementul de navigare (<nav>)',
+      title: 'Missing navigation landmark (<nav>)',
       evidence: {
-        summary: `${pagesWithoutNav.length} din ${pages.length} pagini nu au niciun element <nav> sau role="navigation"`,
+        summary: `${pagesWithoutNav.length} of ${pages.length} pages have no <nav> or role="navigation" element`,
         value: pagesWithoutNav.length,
-        expected: 'element <nav> cu meniul principal pe fiecare pagină',
+        expected: 'a <nav> element containing the primary menu on every page',
       },
-      whyItMatters: 'Fără un meniu clar marcat în <nav>, vizitatorii se orientează greu în site, iar tehnologiile asistive nu pot identifica navigația.',
-      recommendation: 'Adaugă un meniu principal încadrat în eticheta semantică <nav> în antetul tuturor paginilor.',
+      whyItMatters: 'Without a clear <nav> landmark, visitors struggle to orient themselves and assistive technologies cannot locate site navigation.',
+      recommendation: 'Wrap the main header navigation in a semantic <nav> element across all pages.',
       effort: 'medium',
     }));
   }
 
-  // ---- 4. Lipsa unui CTA clar pe homepage
+  // ---- 4. Missing clear CTA on homepage
   const home = findHomePage(crawlResult);
   if (home) {
     const $home = load(home);
@@ -236,13 +231,13 @@ export function run(crawlResult) {
         category: C,
         severity: 'high',
         pageUrl: home.url,
-        title: 'Pagina principală nu are un îndemn la acțiune (CTA) clar',
+        title: 'Homepage is missing a clear call to action (CTA)',
         evidence: {
-          summary: 'Nu am identificat niciun buton sau link de tip CTA (ex: „Contact”, „Cere ofertă”, „Programează”, număr de telefon apelabil) pe homepage',
-          expected: 'buton sau link vizibil cu acțiunea principală dorită de la vizitator',
+          summary: 'No clear CTA button or link (e.g., "Contact", "Request quote", "Order", clickable phone number) detected on the homepage',
+          expected: 'a prominent button or link for the primary visitor action',
         },
-        whyItMatters: 'Dacă vizitatorul nu vede imediat care este următorul pas (să ceară o ofertă, să sune, să comande), rata de conversie scade drastic.',
-        recommendation: 'Adaugă în prima secțiune a paginii principale (hero) și în meniu un buton vizibil cu un verb de acțiune clar (ex: „Cere o ofertă gratuită”, „Programează o discuție”).',
+        whyItMatters: 'When visitors cannot immediately see the next step (order, call, request a quote), conversion rates drop sharply.',
+        recommendation: 'Add a visible primary CTA button with an action verb in the hero section and top header.',
         effort: 'low',
       }));
     }

@@ -1,7 +1,6 @@
-// Reguli pentru vizibilitate în motoarele AI / GEO (Generative Engine Optimization):
-// date structurate JSON-LD (Schema.org), structură FAQ (întrebări și răspunsuri)
-// și date de contact verificabile (telefon, email, adresă).
-import { extractText, finding, htmlPages, load, normalizeSpace, snippetOf, truncate } from './utils.js';
+// AI Search / GEO (Generative Engine Optimization) visibility rules:
+// JSON-LD structured data (Schema.org), FAQ structure, and verifiable contact details.
+import { extractText, finding, htmlPages, load, normalizeSpace, truncate } from './utils.js';
 
 const C = 'ai_search';
 
@@ -39,13 +38,13 @@ export function run(crawlResult) {
 
   const EMAIL_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
   const RO_PHONE_RE = /(?:\+?40|0)\s*(?:7\d{2}|2\d{2}|3\d{2})[\s.-]?\d{3}[\s.-]?\d{3}\b/;
-  const ADDRESS_RE = /\b(?:str(?:ada|\.)?|bd(?:ul|\.)?|bulevardul|calea|sos(?:eaua|\.)?|piata|nr\.?\s*\d+|jud(?:etul|\.)?|sector\s*[1-6])\b/i;
+  const ADDRESS_RE = /\b(?:str(?:ada|\.)?|bd(?:ul|\.)?|bulevardul|calea|sos(?:eaua|\.)?|piata|nr\.?\s*\d+|jud(?:etul|\.)?|sector\s*[1-6]|street|avenue|blvd)\b/i;
 
   for (const page of pages) {
     const $ = load(page);
     const url = page.url;
 
-    // ---- 1. JSON-LD pe pagină
+    // ---- 1. JSON-LD on page
     $('script[type="application/ld+json" i]').each((_, el) => {
       totalJsonLdScripts += 1;
       const raw = ($(el).html() || $(el).text() || '').trim();
@@ -59,20 +58,20 @@ export function run(crawlResult) {
           category: C,
           severity: 'medium',
           pageUrl: url,
-          title: 'Bloc JSON-LD (Schema.org) cu eroare de sintaxă JSON',
+          title: 'JSON-LD block (Schema.org) has a JSON syntax error',
           evidence: {
-            summary: `Scriptul application/ld+json nu a putut fi parsat: ${truncate(err?.message || 'JSON invalid', 100)}`,
+            summary: `Failed to parse application/ld+json script: ${truncate(err?.message || 'Invalid JSON', 100)}`,
             snippet: truncate(raw, 260),
-            expected: 'JSON valid conform specificației Schema.org',
+            expected: 'valid JSON conforming to Schema.org',
           },
-          whyItMatters: 'Motoarele de căutare și asistenții AI ignoră complet blocurile JSON-LD care conțin erori de sintaxă.',
-          recommendation: 'Validează blocul JSON-LD cu Rich Results Test și corectează virgulele lipsă sau ghilimelele neînchise.',
+          whyItMatters: 'Search engines and AI assistants completely ignore JSON-LD blocks containing syntax errors.',
+          recommendation: 'Validate the JSON-LD block with Google Rich Results Test and fix missing commas or unclosed quotes.',
           effort: 'low',
         }));
       }
     });
 
-    // ---- 2. Structură FAQ / Întrebări și răspunsuri
+    // ---- 2. FAQ / Q&A structure
     const questionHeadings = $('h2, h3, h4, dt, summary').toArray().filter((el) => {
       const txt = normalizeSpace($(el).text());
       return txt.endsWith('?') && txt.length >= 10 && txt.length <= 180;
@@ -81,7 +80,7 @@ export function run(crawlResult) {
       hasFaqStructure = true;
     }
 
-    // ---- 3. Date de contact
+    // ---- 3. Contact details
     if ($('a[href^="tel:" i]').length > 0) hasTelLink = true;
     if ($('a[href^="mailto:" i]').length > 0) hasMailtoLink = true;
 
@@ -96,21 +95,21 @@ export function run(crawlResult) {
     hasFaqStructure = true;
   }
 
-  // ---- Raportare JSON-LD lipsă sau incomplet
+  // ---- Missing or incomplete JSON-LD
   if (totalJsonLdScripts === 0 || allTypes.length === 0) {
     findings.push(finding({
       ruleId: 'ai_search.jsonld.missing',
       category: C,
       severity: 'medium',
       pageUrl: null,
-      title: 'Lipsesc datele structurate JSON-LD (Schema.org)',
+      title: 'Missing JSON-LD structured data (Schema.org)',
       evidence: {
-        summary: `Nu am găsit niciun bloc <script type="application/ld+json"> valid pe cele ${pages.length} pagini analizate`,
+        summary: `No valid <script type="application/ld+json"> block found across the ${pages.length} analyzed pages`,
         value: 0,
-        expected: 'JSON-LD cu Organization / LocalBusiness, Product / Service sau FAQPage',
+        expected: 'JSON-LD with Organization / LocalBusiness, Product / Service, or FAQPage',
       },
-      whyItMatters: 'Motoarele AI (ChatGPT Search, Perplexity, Google AI Overviews) se bazează pe Schema.org pentru a extrage fără ambiguitate datele despre firmă, servicii, prețuri și întrebări frecvente.',
-      recommendation: 'Adaugă în paginile principale blocuri <script type="application/ld+json"> pentru Organization sau LocalBusiness, respectiv Service/Product și FAQPage.',
+      whyItMatters: 'AI search engines (ChatGPT Search, Perplexity, Google AI Overviews) rely on Schema.org to extract business, service, pricing, and FAQ details unambiguously.',
+      recommendation: 'Add <script type="application/ld+json"> blocks for Organization/LocalBusiness, Service/Product, and FAQPage on key pages.',
       effort: 'medium',
     }));
   } else {
@@ -122,14 +121,14 @@ export function run(crawlResult) {
         category: C,
         severity: 'low',
         pageUrl: null,
-        title: 'Lipsește schema Organization / LocalBusiness din JSON-LD',
+        title: 'Missing Organization / LocalBusiness schema in JSON-LD',
         evidence: {
-          summary: `Tipuri Schema.org găsite: ${allTypes.join(', ')}; lipsește Organization sau LocalBusiness`,
+          summary: `Found Schema.org types: ${allTypes.join(', ')}; Organization or LocalBusiness is missing`,
           value: allTypes.join(', '),
-          expected: 'Organization sau LocalBusiness cu name, url, logo, telephone, address',
+          expected: 'Organization or LocalBusiness with name, url, logo, telephone, address',
         },
-        whyItMatters: 'Fără schema Organization/LocalBusiness, motoarele de căutare și asistenții AI nu pot lega sigur site-ul de entitatea juridică, adresă și datele de contact.',
-        recommendation: 'Adaugă pe pagina principală o schemă JSON-LD de tip Organization sau LocalBusiness cu denumirea firmei, telefon, adresă și linkurile de social media (sameAs).',
+        whyItMatters: 'Without Organization/LocalBusiness schema, search engines and AI assistants cannot reliably connect the website to its legal entity and contact info.',
+        recommendation: 'Add an Organization or LocalBusiness JSON-LD block on the homepage with business name, phone, address, and social links (sameAs).',
         effort: 'low',
       }));
     }
@@ -139,42 +138,42 @@ export function run(crawlResult) {
         category: C,
         severity: 'low',
         pageUrl: null,
-        title: 'Lipsesc schemele Product / Service pentru ofertă',
+        title: 'Missing Product / Service schema for offerings',
         evidence: {
-          summary: `Tipuri Schema.org găsite (${allTypes.join(', ')}), fără Product sau Service`,
+          summary: `Found Schema.org types (${allTypes.join(', ')}), without Product or Service`,
           value: allTypes.join(', '),
-          expected: 'Service sau Product pe paginile de ofertă',
+          expected: 'Service or Product schema on offer pages',
         },
-        whyItMatters: 'Marcarea structurată a serviciilor sau produselor ajută motoarele AI să recomande oferta ta când utilizatorii caută soluții specifice.',
-        recommendation: 'Adaugă schema Service sau Product pe paginile de servicii/produse, incluzând descrierea, zona deservită și, dacă e posibil, intervalul de preț.',
+        whyItMatters: 'Structured markup for services or products helps AI assistants recommend your offering when users search for specific solutions.',
+        recommendation: 'Add Service or Product schema to offering pages, including description, service area, and price range where applicable.',
         effort: 'medium',
       }));
     }
   }
 
-  // ---- Raportare structură FAQ lipsă
+  // ---- Missing FAQ structure
   if (!hasFaqStructure) {
     findings.push(finding({
       ruleId: 'ai_search.faq.missing',
       category: C,
       severity: 'low',
       pageUrl: null,
-      title: 'Lipsesc secțiunile de Întrebări Frecvente (FAQ)',
+      title: 'Missing Frequently Asked Questions (FAQ) section',
       evidence: {
-        summary: 'Nu am găsit nicio secțiune FAQ (subtitluri interogative cu „?”, elemente <details>/<summary> sau schema FAQPage)',
-        expected: 'secțiune cu întrebări frecvente și răspunsuri directe pe paginile cheie',
+        summary: 'No FAQ section detected (question headings ending in "?", <details>/<summary> elements, or FAQPage schema)',
+        expected: 'a clear FAQ section with direct answers on key pages',
       },
-      whyItMatters: 'Oamenii pun întrebări complete în motoarele AI și în Google. Paginile care conțin perechi clare Întrebare–Răspuns sunt citate mult mai des în răspunsurile generate de AI.',
-      recommendation: 'Adaugă pe pagina principală și pe paginile de servicii o secțiune cu 4–6 întrebări frecvente reale ale clienților (formulate cu „?” în <h3> sau <summary>) și marcheaz-o cu schema FAQPage.',
+      whyItMatters: 'Users ask full questions in AI search engines and Google. Pages with clear Q&A pairs are cited far more frequently in AI-generated answers.',
+      recommendation: 'Add a section with 4–6 real customer questions (ending in "?" inside <h3> or <summary>) and mark it up with FAQPage schema.',
       effort: 'low',
     }));
   }
 
-  // ---- Raportare date de contact
+  // ---- Incomplete contact details
   const missingContact = [];
-  if (!hasTelLink) missingContact.push('telefon');
+  if (!hasTelLink) missingContact.push('phone');
   if (!hasMailtoLink) missingContact.push('email');
-  if (!hasAddressInfo) missingContact.push('adresă fizică');
+  if (!hasAddressInfo) missingContact.push('physical address');
 
   if (missingContact.length >= 2) {
     findings.push(finding({
@@ -182,14 +181,14 @@ export function run(crawlResult) {
       category: C,
       severity: missingContact.length === 3 ? 'high' : 'medium',
       pageUrl: null,
-      title: 'Date de contact incomplete sau greu de extras automat',
+      title: 'Incomplete or hard-to-extract contact information',
       evidence: {
-        summary: `Nu am putut detecta în paginile analizate: ${missingContact.join(', ')}`,
+        summary: `Could not detect on analyzed pages: ${missingContact.join(', ')}`,
         value: missingContact.join(', '),
-        expected: 'telefon (link tel:), email (link mailto:) și adresă în subsol sau pe pagina de contact',
+        expected: 'phone (tel: link), email (mailto: link), and address in footer or contact page',
       },
-      whyItMatters: 'Prezența datelor de contact complete (NAP: Nume, Adresă, Telefon) este un semnal major de încredere (E-E-A-T) pentru Google, asistenții AI și clienții reali.',
-      recommendation: 'Afișează în subsolul site-ului și pe pagina de Contact numărul de telefon (cu <a href="tel:...">), adresa de email (cu <a href="mailto:...">) și adresa fizică într-un element <address>.',
+      whyItMatters: 'Complete contact details (NAP: Name, Address, Phone) are a major trust signal (E-E-A-T) for Google, AI assistants, and real customers.',
+      recommendation: 'Display your phone number (<a href="tel:...">), email (<a href="mailto:...">), and physical address (<address>) in the footer and Contact page.',
       effort: 'low',
     }));
   }
